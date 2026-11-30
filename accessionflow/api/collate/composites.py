@@ -1,5 +1,5 @@
 """Sequences of the collate steps, which the CLI runs and the flows repository mirrors
-(see ``prefect-migration-docs/ROADMAP.md``, Phase 1, Composites)"""
+(see ``prefect-migration-docs/CHANGELOG.md``, Phase 1, Composites)"""
 
 import typing as ty
 from contextlib import ExitStack
@@ -446,7 +446,7 @@ def combine_run_accessions(
 ) -> list[str]:
     """Combines the run accessions of each session that has had no new run accession
     for the quiet period into one accession, ``<name>_<primary_label>``, in the
-    output directory (see ``prefect-migration-docs/ROADMAP.md``, Phase 1, Combine)
+    output directory (see ``prefect-migration-docs/CHANGELOG.md``, Phase 1, Combine)
 
     1. Checks the arguments (`check_primary_label`) before anything is changed.
     2. Lists the run accessions, grouped by their labels (`list_run_accessions`), and

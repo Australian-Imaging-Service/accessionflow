@@ -1,5 +1,5 @@
 """Saving the accessions into the staging directory (see
-``prefect-migration-docs/ROADMAP.md``, Phase 1)"""
+``prefect-migration-docs/CHANGELOG.md``, Phase 1)"""
 
 import shutil
 import typing as ty

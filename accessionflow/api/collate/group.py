@@ -1,5 +1,5 @@
 """Grouping the file-sets into accessions, acquisitions and resources (see
-``prefect-migration-docs/ROADMAP.md``, Phase 1)"""
+``prefect-migration-docs/CHANGELOG.md``, Phase 1)"""
 
 import typing as ty
 

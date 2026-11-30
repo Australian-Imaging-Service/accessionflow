@@ -1,5 +1,5 @@
 """The naming step of the XNAT store: the IDs a staged accession has on XNAT (see
-``prefect-migration-docs/ROADMAP.md``, Phase 1, Store-neutral labels, N2)
+``prefect-migration-docs/CHANGELOG.md``, Phase 1, Store-neutral labels, N2)
 
 Collate labels every accession with a project, subject and session, whatever store it
 is going to. XNAT uses them as its project, subject and session IDs. The IDs are made

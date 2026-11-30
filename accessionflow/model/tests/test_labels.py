@@ -1,5 +1,5 @@
 """Accessions are labelled with a project, subject and session, whatever store they are
-going to (see ``prefect-migration-docs/ROADMAP.md``, Phase 1, Store-neutral labels,
+going to (see ``prefect-migration-docs/CHANGELOG.md``, Phase 1, Store-neutral labels,
 N4), and named by a hash of them (N5)"""
 
 import json

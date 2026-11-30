@@ -12,9 +12,9 @@ own (see :ref:`concepts-accession-flows`):
     Links in files that don't carry the metadata to collate them by, e.g. raw PET
     list-mode files, using a naming convention they share with the files that do.
 :doc:`label`
-    Labels each accession with where it belongs in the data store. Each store provides
-    its own ``label`` subcommand, e.g. ``label xnat`` or ``label folder``, but they all
-    work the same way.
+    Labels each accession with a project, subject and session, which every data store
+    names it from, with ``label xnat``. Only needed for sources that don't label their
+    accessions themselves, as ``collate folder`` does.
 :doc:`deidentify`
     Strips patient-identifying information, with recipes chosen per project and file
     format, and optionally keeps a mapping to reverse it.

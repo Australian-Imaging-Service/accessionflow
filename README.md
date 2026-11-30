@@ -31,7 +31,11 @@ the [FileFormats](https://python-fileformats.github.io/fileformats/) package and
 
 Where the files come from and where they go are both plugins: sources provide the
 `collate` subcommands (`collate folder`, `collate orthanc`), and data stores provide the
-`label`, `store` and `check-store` subcommands (e.g. `label xnat`, `store folder`).
+`store` and `check-store` subcommands (e.g. `store folder`, `store xnat`). Every
+accession is labelled with a project, subject and session, whatever store it is going
+to: `collate folder` labels as it collates, and `label xnat` labels the accessions of
+other sources. Staged accessions are named by a hash of their labels, so their names
+hold no patient details.
 
 
 ## Installation
@@ -57,9 +61,8 @@ attach, label, de-identify and store accessions in a data store — either as a 
 as a continuously-running service (e.g. via Docker Compose or Kubernetes). For example:
 
 ```
-$ accessionflow collate folder /data/incoming /data/staging/collated
-$ accessionflow label folder /data/staging/collated /data/staging/labelled --level subject PatientID
-$ accessionflow store folder /data/staging/labelled s3://my-bucket/archive
+$ accessionflow collate folder /data/incoming /data/staging/collated --project StudyID
+$ accessionflow store folder /data/staging/collated s3://my-bucket/archive
 ```
 
 See the [full documentation](https://australian-imaging-service.github.io/accessionflow/) for a hands-on

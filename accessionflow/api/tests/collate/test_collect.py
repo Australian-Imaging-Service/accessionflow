@@ -1,6 +1,6 @@
 """What the collate steps collect from the files, up to the accessions: the tests that
 were run on both ``Accession.from_paths`` and the steps until ``from_paths`` was removed
-(see ``prefect-migration-docs/ROADMAP.md``, Phase 1, Removed)"""
+(see ``prefect-migration-docs/CHANGELOG.md``, Phase 1, Removed)"""
 
 import functools
 import shutil

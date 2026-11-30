@@ -1,4 +1,4 @@
-"""Turning the claimed files into file-sets (see ``prefect-migration-docs/ROADMAP.md``,
+"""Turning the claimed files into file-sets (see ``prefect-migration-docs/CHANGELOG.md``,
 Phase 1)"""
 
 import typing as ty

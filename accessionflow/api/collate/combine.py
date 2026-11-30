@@ -1,5 +1,5 @@
 """Combining the run accessions of a session into one accession, once no new run
-accession has arrived for it for a quiet period (see ``prefect-migration-docs/ROADMAP.md``,
+accession has arrived for it for a quiet period (see ``prefect-migration-docs/CHANGELOG.md``,
 Phase 1, Combine)
 
 Each collate run delivers a run accession per project.subject.session it found files

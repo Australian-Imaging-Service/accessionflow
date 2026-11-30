@@ -1,5 +1,5 @@
 """Adding metadata to the file-sets from their paths and from metadata tables (see
-``prefect-migration-docs/ROADMAP.md``, Phase 1)"""
+``prefect-migration-docs/CHANGELOG.md``, Phase 1)"""
 
 import re
 import typing as ty

@@ -1,5 +1,5 @@
 """The collate stage, split into step functions (see
-``prefect-migration-docs/ROADMAP.md``, Phase 1)"""
+``prefect-migration-docs/CHANGELOG.md``, Phase 1)"""
 
 from .assign import assign_labels, constant_label_fields
 from .claim import (

@@ -1,4 +1,4 @@
-"""The naming step of the XNAT store (see ``prefect-migration-docs/ROADMAP.md``, Phase 1,
+"""The naming step of the XNAT store (see ``prefect-migration-docs/CHANGELOG.md``, Phase 1,
 Store-neutral labels, N2)"""
 
 import json

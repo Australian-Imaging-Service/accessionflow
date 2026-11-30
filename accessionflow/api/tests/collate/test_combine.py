@@ -1,4 +1,4 @@
-"""Tests of the accession combiner (see ``prefect-migration-docs/ROADMAP.md``, Phase 1,
+"""Tests of the accession combiner (see ``prefect-migration-docs/CHANGELOG.md``, Phase 1,
 Combine)"""
 
 import json

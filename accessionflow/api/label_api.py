@@ -69,7 +69,7 @@ NEUTRAL_LEVELS = ("project", "subject", "session")
 def neutral_labels_from_levels(levels: ty.Mapping[str, str]) -> dict[str, str]:
     """The project, subject and session of an accession labelled with a store's own
     levels, e.g. by the deprecated 'label folder --level' (see
-    ``prefect-migration-docs/ROADMAP.md``, Phase 1, Store-neutral labels, N3)
+    ``prefect-migration-docs/CHANGELOG.md``, Phase 1, Store-neutral labels, N3)
 
     The first level is the project, so deidentify selects the recipes by it as before,
     and the last is the session. The levels in between, joined by '-', are the subject.

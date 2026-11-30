@@ -22,8 +22,8 @@ PLUGINS_PACKAGE = "accessionflow.stores"
 class Store:
     """The configuration of a store plugin. Every accession is labelled with a
     project, subject and session, whatever store it is going to, and each store names
-    it from them at the store stage (see ``prefect-migration-docs/ROADMAP.md``, Phase
-    1, Store-neutral labels)
+    it from them at the store stage (see ``prefect-migration-docs/CHANGELOG.md``,
+    Phase 1, Store-neutral labels)
 
     Parameters
     ----------

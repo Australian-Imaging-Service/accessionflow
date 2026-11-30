@@ -1,4 +1,4 @@
-"""Taking ownership of the files to collate (see ``prefect-migration-docs/ROADMAP.md``,
+"""Taking ownership of the files to collate (see ``prefect-migration-docs/CHANGELOG.md``,
 Phase 1)"""
 
 import errno

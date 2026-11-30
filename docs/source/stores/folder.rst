@@ -3,10 +3,33 @@
 Folder store
 ============
 
-The ``folder`` data store deposits accessions in nested label folders, on a local path,
-a mount, or a remote file system such as S3 or SFTP. Unlike XNAT, a folder store has no
-fixed hierarchy: you name its levels, in order from the top, when labelling, along with
-the metadata field each one is labelled from (see :ref:`concepts-specifiers`):
+The ``folder`` data store deposits accessions in nested folders,
+``<root>/<project>/<subject>/<session>/``, on a local path, a mount, or a remote file
+system such as S3 or SFTP. Like every store, it names an accession from its project,
+subject and session labels (see :ref:`concepts-labels`), e.g. as ``collate folder``
+gives them:
+
+.. code-block:: console
+
+    $ accessionflow collate folder /data/incoming /data/staging/collated \
+        --project StudyID
+
+    $ accessionflow store folder /data/staging/collated s3://my-bucket/archive
+
+    $ accessionflow check-store folder /data/staging/collated s3://my-bucket/archive
+
+A label is used as the folder's name as it is: one that isn't a valid folder name (empty,
+``.``, ``..``, or holding ``/`` or ``\``) is refused, not escaped, so the folders always
+match the labels. Labels made from metadata are already escaped, so only a constant
+label can be refused.
+
+
+Labelling with levels (deprecated)
+----------------------------------
+
+``label folder`` names a folder store's levels, in order from the top, along with the
+metadata field each one is labelled from (see :ref:`concepts-specifiers`), and the
+folder store keeps that hierarchy:
 
 .. code-block:: console
 
@@ -15,13 +38,6 @@ the metadata field each one is labelled from (see :ref:`concepts-specifiers`):
         --level subject PatientID \
         --level visit '{StudyDate:%Y%m%d}'
 
-    $ accessionflow store folder /data/staging/labelled s3://my-bucket/archive
-
-    $ accessionflow check-store folder /data/staging/labelled s3://my-bucket/archive
-
-
-Labelling
----------
 
 * ``--level <name> <field>`` — a level of the hierarchy and the field it is labelled
   from. Repeat it for each level, from the top. Required. In the ``ACFLOW_LEVELS``
@@ -52,9 +68,12 @@ Each accession is deposited as:
 
 .. code-block:: text
 
-    <root>/<site>/<subject>/<visit>/<acq-id>.<acq-description>/<resource>/<files...>
-                                                                         /__MANIFEST__.json
-    <root>/<site>/<subject>/<visit>/__FIELDS__.json
+    <root>/<project>/<subject>/<session>/<acq-id>.<acq-description>/<resource>/<files...>
+                                                                             /__MANIFEST__.json
+    <root>/<project>/<subject>/<session>/__FIELDS__.json
+
+An accession labelled by the deprecated ``label folder --level`` is deposited under the
+folders of its levels instead, e.g. ``<root>/<site>/<subject>/<visit>/...``.
 
 The resources' manifests (the checksums of their files) and the accessions' fields (see
 :doc:`/stages/annotate`) are deposited with them, but not their metadata. Each

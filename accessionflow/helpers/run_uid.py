@@ -1,5 +1,5 @@
 """The names of staged accessions, and the run UIDs they can end with (see
-``prefect-migration-docs/ROADMAP.md``, Phase 1, Store-neutral labels, N5)
+``prefect-migration-docs/CHANGELOG.md``, Phase 1, Store-neutral labels, N5)
 
 A labelled accession's directory is named ``<name>[_<suffix>]``. The name is a hash of
 its project, subject and session labels (`staged_name`), so it holds no personal health

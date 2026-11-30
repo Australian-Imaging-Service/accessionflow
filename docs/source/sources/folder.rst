@@ -9,8 +9,10 @@ accessions, acquisitions and resources. It labels each accession with a project,
 subject and session from its metadata (``--project``, ``--subject`` and ``--session``,
 named and defaulted as in ``label xnat``, with ``--scan`` and
 ``--constant-project-id``), whatever store it is going to, and writes it to
-``OUTPUT_DIR`` as ``<project>.<subject>.<session>_combined`` once it has had no new
-data for ``--wait-period`` seconds (see :ref:`concepts-staging` for the layout).
+``OUTPUT_DIR`` as ``<name>_combined`` once it has had no new data for
+``--wait-period`` seconds, where ``<name>`` is a hash of its project, subject and
+session (see :ref:`concepts-staging` for the layout, and
+:ref:`concepts-finding-by-labels`). It doesn't need the ``label`` stage.
 
 .. code-block:: console
 

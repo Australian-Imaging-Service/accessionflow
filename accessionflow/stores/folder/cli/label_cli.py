@@ -1,7 +1,7 @@
 """'label folder', whose '--level', '--constant-label' and '--acquisition' options are
 deprecated: the accession is labelled with a project, subject and session made from the
 levels, and the levels are kept in its metadata for 'store folder' (see
-``prefect-migration-docs/ROADMAP.md``, Phase 1, Store-neutral labels, N3 and N4)"""
+``prefect-migration-docs/CHANGELOG.md``, Phase 1, Store-neutral labels, N3 and N4)"""
 
 import typing as ty
 

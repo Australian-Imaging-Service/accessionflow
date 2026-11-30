@@ -1,7 +1,7 @@
 """The store-neutral label options, '--project', '--subject', '--session', '--scan'
 and '--constant-project-id', with which 'collate folder' and 'label xnat' label every
 accession with a project, subject and session, whatever store it is going to (see
-``prefect-migration-docs/ROADMAP.md``, Phase 1, Store-neutral labels)"""
+``prefect-migration-docs/CHANGELOG.md``, Phase 1, Store-neutral labels)"""
 
 import typing as ty
 

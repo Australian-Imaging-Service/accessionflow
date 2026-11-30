@@ -1,5 +1,5 @@
 """Tests of 'collate folder' on the collate steps and the combiner (see
-``prefect-migration-docs/ROADMAP.md``, Phase 1, CLI), on small JSON trees"""
+``prefect-migration-docs/CHANGELOG.md``, Phase 1, CLI), on small JSON trees"""
 
 import os
 import typing as ty

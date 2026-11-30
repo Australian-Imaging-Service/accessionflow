@@ -1,5 +1,5 @@
 """Tests of `collate`, the folder source's run on the collate steps (see
-``prefect-migration-docs/ROADMAP.md``, Phase 1, Composites step C4)"""
+``prefect-migration-docs/CHANGELOG.md``, Phase 1, Composites step C4)"""
 
 import json
 import shutil

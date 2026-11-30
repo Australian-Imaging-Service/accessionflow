@@ -2,7 +2,7 @@
 
 Not part of the collate API itself: the API is given the files to collate as a list of
 paths. The CLI chooses them with `list_input_files`, and so can the flows repository
-(see ``prefect-migration-docs/ROADMAP.md``, Phase 1).
+(see ``prefect-migration-docs/CHANGELOG.md``, Phase 1).
 """
 
 import os

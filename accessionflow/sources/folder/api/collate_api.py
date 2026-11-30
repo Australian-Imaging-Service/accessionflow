@@ -70,7 +70,7 @@ def collate(
 ) -> list[str]:
     """Collates the given files into labelled accessions and delivers them to the
     output directory, running the collate steps in order (see
-    ``prefect-migration-docs/ROADMAP.md``, Phase 1, Composites)
+    ``prefect-migration-docs/CHANGELOG.md``, Phase 1, Composites)
 
     1. Makes each step with its configuration, and checks every step's configuration
        (`Step.check_configuration`) before anything is changed.

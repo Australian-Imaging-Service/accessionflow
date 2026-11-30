@@ -1,5 +1,5 @@
 """Making staged accession directories in tests, named by the hash of their labels
-(see ``prefect-migration-docs/ROADMAP.md``, Phase 1, Store-neutral labels, N5)"""
+(see ``prefect-migration-docs/CHANGELOG.md``, Phase 1, Store-neutral labels, N5)"""
 
 import json
 import typing as ty

@@ -117,11 +117,11 @@ Re-identifying data later
 ------------------------------
 
 If ``--reid-dir`` is given, each accession's original identifying values (before they
-were stripped) are written there as ``<labels>.json``, named after the accession's
-directory. If ``--reid-encrypt-key``
+were stripped) are written there as ``<name>.json``, named after the accession's
+directory (a hash of its labels, see :ref:`concepts-staging`). If ``--reid-encrypt-key``
 is also set to a URL-safe base64-encoded 32-byte key (e.g. from
 ``Fernet.generate_key()`` in the ``cryptography`` package), the file is written
-encrypted instead, as ``<labels>.json.enc``, and can only be read back with that
+encrypted instead, as ``<name>.json.enc``, and can only be read back with that
 same key — keep it somewhere separate from the ``--reid-dir`` directory itself.
 Without ``--reid-dir`` the mapping is never written and the deidentification cannot be
 reversed (``--reid-encrypt-key`` then has no effect and is warned about).

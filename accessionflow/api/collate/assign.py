@@ -1,5 +1,5 @@
 """Assigning each accession the labels it is delivered and stored under (see
-``prefect-migration-docs/ROADMAP.md``, Phase 1)"""
+``prefect-migration-docs/CHANGELOG.md``, Phase 1)"""
 
 import typing as ty
 

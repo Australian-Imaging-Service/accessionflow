@@ -67,7 +67,7 @@ Each data store has its own names for these:
       - Folder store
     * - accession
       - session, a kind of XNAT experiment (within a project and subject)
-      - the innermost label folder
+      - the session folder, ``<project>/<subject>/<session>``
     * - acquisition
       - scan
       - ``<id>.<description>`` folder
@@ -108,10 +108,17 @@ layout:
                 __MANIFEST__.json          # checksums + datatype
                 <data files>
 
-A collated accession hasn't been labelled yet, so its directory is named ``_.`` followed
-by its UID (e.g. the DICOM ``StudyInstanceUID``) and its acquisitions have no
-description yet. Once labelled, it is named by its labels joined by ``.``, e.g.
-``<project>.<subject>.<session>`` for XNAT. ``annotate`` adds a ``__FIELDS__.json``
+An accession that hasn't been labelled yet is named ``_.`` followed by its UID (e.g. the
+DICOM ``StudyInstanceUID``), and its acquisitions have no description yet. Once
+labelled (see :ref:`concepts-labels`), it is named by a hash of its labels, followed by
+a suffix: ``<name>_combined`` for an accession that ``collate folder`` has combined (its
+primary label, ``--primary-label``), ``<name>_<run-uid>`` for one collate run's
+accession in the run-accessions directory, or ``<name>`` alone from ``label xnat``.
+``<name>`` is the first 16 hex characters of the SHA-256 of
+``<project>.<subject>.<session>``, e.g. ``6ccca774af6dd3be``. The labels themselves are
+saved only in the accession's ``__METADATA__.json``, under ``__labels__``. So the name
+holds no personal health information, such as a patient ID in the subject, while the
+accessions of one session still share it. ``annotate`` adds a ``__FIELDS__.json``
 alongside the accession's metadata (see :doc:`stages/annotate`).
 
 Accessions are built in a ``__build__`` subdirectory of the output directory and moved
@@ -134,13 +141,43 @@ wrote them.
 See :doc:`developer/data_model` for working with this layout from your own scripts.
 
 
+.. _concepts-finding-by-labels:
+
+Finding an accession by its labels
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Since a staged accession's name is a hash, look it up by the labels saved in its
+metadata, e.g. with ``grep`` or ``jq``:
+
+.. code-block:: console
+
+    $ grep -l '"subject": "Session_Label"' /data/staging/*/__METADATA__.json
+    /data/staging/6ccca774af6dd3be_combined/__METADATA__.json
+
+    $ jq -c .__labels__ /data/staging/*/__METADATA__.json
+    {"project":"QUICKSTART","subject":"Session_Label","session":"1_2_826_..."}
+
+or work the name out from the labels, as escaped by labelling, with Python:
+
+.. code-block:: console
+
+    $ python3 -c "
+    from accessionflow.helpers.run_uid import staged_name
+    print(staged_name({'project': 'QUICKSTART', 'subject': 'Session_Label', 'session': '...'}))
+    "
+
+The hash has no key: it keeps the labels out of plain sight, in directory listings and
+logs, but doesn't anonymise them. A subject or session that can be guessed, e.g. a short
+patient ID, can be recovered by hashing candidates.
+
+
 .. _concepts-specifiers:
 
 Metadata fields and specifiers
 ------------------------------
 
 The options that decide how files are collated (``--accession``, ``--acquisition``,
-``--resource``) and labelled (e.g. ``--project`` or ``--level``) take a *specifier*: the
+``--resource``) and labelled (e.g. ``--project``) take a *specifier*: the
 name of a metadata field to take the value from. For DICOM the fields are the DICOM
 keywords, e.g. ``StudyInstanceUID`` or ``SeriesDescription``, and a specifier can index
 a multi-valued one, e.g. ``ImageType[2:]``. Other formats provide their own fields, and
@@ -171,15 +208,24 @@ datatypes differently. ``all`` applies a specifier to every datatype, as above.
 Labels and data stores
 ----------------------
 
-Labelling decides where each accession belongs in the data store. Each store has its
-own label levels: XNAT has a fixed project, subject and session, while a folder store's
-levels are named when labelling, with ``--level``. So each store provides its own
-``label`` subcommand, and an accession is labelled for one kind of store. The store
-type is saved with the accession's metadata, and ``store folder`` refuses an accession
-labelled with ``label xnat``, and ``store xnat`` one labelled with ``label folder``.
+Every accession is labelled with a project, a subject and a session, whatever data store
+it is going to, each taken from its metadata (``--project``, ``--subject`` and
+``--session``, see :ref:`concepts-specifiers`). ``collate folder`` labels the accessions
+as it collates them; the accessions of other sources, e.g. ``collate orthanc``, are
+labelled by the :doc:`label stage <stages/label>`, ``label xnat``.
 
-The first label is also what :doc:`stages/deidentify` uses to choose a recipe, e.g. the
-XNAT project.
+Each store names an accession from these labels when it stores it: XNAT uses them as
+its project, subject and session IDs, and the folder store deposits the accession under
+``<root>/<project>/<subject>/<session>/``. Nothing about a store is recorded with the
+accession, so a labelled accession can go to any store. A store refuses one whose labels
+it can't use, e.g. the folder store a label that isn't a valid folder name.
+
+The deprecated ``label folder --level`` names its own levels: it labels the accession
+with a project, subject and session made from them, and keeps the levels in the
+accession's metadata, where ``store folder`` builds its folders from them (see
+:doc:`stores/folder`).
+
+The project is also what :doc:`stages/deidentify` uses to choose a recipe.
 
 .. _concepts-invalid:
 
@@ -189,9 +235,9 @@ When a label can't be resolved
 If a field a label is taken from isn't present in an accession's metadata, the
 accession isn't dropped. It is given a unique placeholder label instead
 (``INVALID_MISSING_<FIELD>_<random>``) and saved under an ``__invalid__`` subdirectory of
-the output directory, e.g.
-``labelled/__invalid__/INVALID_MISSING_PROJECT_ab12cd34.Session_Label.123/``, rather than
-alongside the accessions that were labelled normally. A misconfigured field, or an
+the output directory, e.g. ``labelled/__invalid__/<name>/``, with the placeholder in its
+saved ``__labels__`` (see :ref:`concepts-finding-by-labels`), rather than alongside the
+accessions that were labelled normally. A misconfigured field, or an
 accession that genuinely doesn't have the data it needs, can then be found and reviewed
 or reprocessed, rather than only showing up as a line in the logs.
 

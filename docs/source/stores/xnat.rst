@@ -26,8 +26,10 @@ projects: create each project in XNAT before uploading to it.
 Labelling
 ---------
 
-``label xnat`` writes each accession to a ``<project>.<subject>.<session>`` directory.
-The labels are taken from these metadata fields by default:
+``label xnat`` labels each accession with its XNAT project, subject and session, and
+writes it to a directory named by a hash of them (see :ref:`concepts-staging`).
+``collate folder`` labels with the same options and defaults. The labels are taken from
+these metadata fields by default:
 
 .. list-table::
     :header-rows: 1
@@ -88,9 +90,10 @@ To attach session-level resources to an existing XNAT session, the staging direc
 may be named with the session label alone. This works for local and S3 staging. The
 label must match exactly one session that the upload account can access; no match or
 several matches is an error. For example, ``000077/radiology-doc-report/report.pdf``
-uploads into the ``radiology-doc-report`` resource of session ``000077``. Labelled
-``<project>.<subject>.<session>`` directories continue to use their project, subject and
-session labels.
+uploads into the ``radiology-doc-report`` resource of session ``000077``. A staged
+accession's directory is named by a hash of its labels, 16 hex characters optionally
+followed by ``_<suffix>``, and uses the project, subject and session saved in its
+metadata; any other directory name is taken as an existing session's label.
 
 
 .. _store-xnat-snapshots:

@@ -4,10 +4,11 @@ Quick start
 ===========
 
 This walks through a small accession flow on a synthetic sample DICOM series, so you don't
-need real patient data to follow along. The series is collated once, then deposited
-twice from the same collated copy: first in a folder store on your own disk, which
-needs no server, then in an XNAT project. Only the ``label`` and ``store`` subcommands
-change between the two, since collation doesn't depend on where the data is going.
+need real patient data to follow along. The series is collated and labelled with a
+project, subject and session once, then deposited twice from the same staged copy:
+first in a folder store on your own disk, which needs no server, then in an XNAT
+project. Only the ``store`` subcommand changes between the two, since the labels don't
+depend on where the data is going.
 
 See :doc:`concepts` for what each stage does, and :doc:`reference/cli` for every option.
 
@@ -41,32 +42,49 @@ DICOM files if you have some handy.
 3. Collate
 ----------
 
-Collate the files into accessions, acquisitions and resources:
+``collate`` consumes its input, moving each file out of the input directory as it
+collates it, so collate a copy of the sample rather than the cached original:
 
 .. code-block:: console
 
-    $ accessionflow collate folder /path/to/dicom/series /tmp/quickstart/collated
+    $ cp -r /path/to/dicom/series /tmp/quickstart/incoming
+
+    $ accessionflow collate folder /tmp/quickstart/incoming /tmp/quickstart/staged \
+        --constant-project-id QUICKSTART --session StudyInstanceUID
 
 DICOM files are grouped into an accession per study (``StudyInstanceUID``) and an
-acquisition per series (``SeriesNumber``) by default. ``/tmp/quickstart/collated`` now
-holds one accession, in a directory named ``_.`` followed by its study's UID.
+acquisition per series (``SeriesNumber``) by default. Each accession is labelled as it
+is collated, with a project, subject and session taken from its metadata. The sample
+data doesn't populate ``StudyComments`` or ``AccessionNumber``, the fields used for the
+project and session by default, so the project is fixed (``--constant-project-id``)
+and the session taken from the ``StudyInstanceUID`` instead (see :doc:`stores/xnat`
+for the defaults).
+
+``/tmp/quickstart/staged`` now holds one accession, ``6ccca774af6dd3be_combined``. Its
+name is a hash of its labels, so it holds no patient details, and the labels are saved
+in its metadata (see :ref:`concepts-staging`):
+
+.. code-block:: console
+
+    $ jq -c .__labels__ /tmp/quickstart/staged/*/__METADATA__.json
+    {"project":"QUICKSTART","subject":"Session_Label","session":"1_2_826_0_1_3680043_8_498_35939304416003656006618747446767853539"}
+
+(The labels are escaped: anything but letters, digits, ``_`` and ``-`` becomes ``_``.)
+The accession was combined straight away because ``--wait-period`` defaults to 0; with
+a wait period, each run's accessions wait in ``staged/__runs__`` until no new data has
+arrived for them for that long.
 
 
 4. Deposit in a folder store
 ----------------------------
 
-A folder store has no fixed hierarchy, so you name its levels when labelling, along with
-the metadata field each one is labelled from. Here the accession is filed by subject and
-then by the date of the study:
+A folder store files each accession under its project, subject and session:
 
 .. code-block:: console
 
-    $ accessionflow label folder /tmp/quickstart/collated /tmp/quickstart/labelled-folder \
-        --level subject PatientID --level visit StudyDate
+    $ accessionflow store folder /tmp/quickstart/staged /tmp/quickstart/archive
 
-    $ accessionflow store folder /tmp/quickstart/labelled-folder /tmp/quickstart/archive
-
-    $ accessionflow check-store folder /tmp/quickstart/labelled-folder /tmp/quickstart/archive
+    $ accessionflow check-store folder /tmp/quickstart/staged /tmp/quickstart/archive
 
 ``/tmp/quickstart/archive`` now holds the series in a folder per label, then per
 acquisition and resource, with a manifest of the files' checksums:
@@ -74,12 +92,13 @@ acquisition and resource, with a manifest of the files' checksums:
 .. code-block:: text
 
     archive/
-        Session_Label/                         # subject (PatientID)
-            20180525/                          # visit (StudyDate)
-                2.t1_mprage_sag_p2_iso_1/      # acquisition: <SeriesNumber>.<SeriesDescription>
-                    DICOM/                     # resource
-                        0.dcm  1.dcm  ...
-                        __MANIFEST__.json
+        QUICKSTART/                            # project
+            Session_Label/                     # subject (PatientID)
+                1_2_826_0_1_3680043_.../       # session (StudyInstanceUID)
+                    2.t1_mprage_sag_p2_iso_1/  # acquisition: <SeriesNumber>.<SeriesDescription>
+                        DICOM/                 # resource
+                            0.dcm  1.dcm  ...
+                            __MANIFEST__.json
 
 ``check-store folder`` reads every file back and reports anything missing or
 different. The destination could just as well be an S3 bucket
@@ -89,9 +108,9 @@ different. The destination could just as well be an S3 bucket
 5. Deposit in XNAT
 ------------------
 
-If you already have an XNAT instance and a project to upload to, skip the next command.
-Otherwise, `xnat4tests <https://github.com/Australian-Imaging-Service/xnat4tests>`_ can
-launch a disposable XNAT instance in a Docker container:
+If you already have an XNAT instance, skip the next command. Otherwise,
+`xnat4tests <https://github.com/Australian-Imaging-Service/xnat4tests>`_ can launch a
+disposable XNAT instance in a Docker container:
 
 .. code-block:: console
 
@@ -99,27 +118,19 @@ launch a disposable XNAT instance in a Docker container:
     $ xnat4tests start
 
 This starts XNAT at ``http://localhost:8080`` with the credentials ``admin``/``admin``.
-Either way, log in to the web interface and create a project (e.g. ``MYPROJECT``) to
-upload to — *AccessionFlow* doesn't create projects itself.
-
-XNAT's hierarchy is fixed (project, subject and session), so ``label xnat`` has an
-option for each level instead of ``--level``. The sample data doesn't populate
-``StudyComments`` or ``AccessionNumber``, the fields ``label xnat`` uses for the project
-and session by default, so fix the project and take the session from the
-``StudyInstanceUID`` instead (see :doc:`stores/xnat` for the defaults):
+Either way, log in to the web interface and create a project named ``QUICKSTART``, the
+project the accession was labelled with — *AccessionFlow* doesn't create projects
+itself. Then deposit the same staged accession:
 
 .. code-block:: console
 
-    $ accessionflow label xnat /tmp/quickstart/collated /tmp/quickstart/labelled-xnat \
-        --constant-project-id MYPROJECT --session StudyInstanceUID
-
-    $ accessionflow store xnat /tmp/quickstart/labelled-xnat http://localhost:8080 \
+    $ accessionflow store xnat /tmp/quickstart/staged http://localhost:8080 \
         --user admin --password admin
 
-    $ accessionflow check-store xnat /tmp/quickstart/labelled-xnat http://localhost:8080 \
+    $ accessionflow check-store xnat /tmp/quickstart/staged http://localhost:8080 \
         --user admin --password admin
 
-Open ``MYPROJECT`` in the XNAT web interface and you should see a new subject and
+Open ``QUICKSTART`` in the XNAT web interface and you should see a new subject and
 session containing the uploaded scan.
 
 
