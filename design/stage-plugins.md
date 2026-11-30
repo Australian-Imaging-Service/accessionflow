@@ -62,9 +62,9 @@ from accessionflow.helpers import coerce
 from .api import radiomics
 
 STAGE = Stage(
-    name="radiomics",              # the CLI command and the workflow `command:`
-    api_fn=radiomics,              # (input_dir, output_dir, **args) -> list[str] errors
-    coerce={"copy_mode": coerce.copy_mode},   # args parsed from YAML/CLI strings
+    name="radiomics",  # the CLI command and the workflow `command:`
+    api_fn=radiomics,  # (input_dir, output_dir, **args) -> list[str] errors
+    coerce={"copy_mode": coerce.copy_mode},  # args parsed from YAML/CLI strings
 )
 ```
 

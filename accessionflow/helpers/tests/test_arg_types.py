@@ -17,7 +17,9 @@ from accessionflow.helpers.arg_types import (
     IDSpec,
     JoinExpr,
     MetadataTable,
+    OutputResource,
     parse_join_exprs,
+    parse_source_spec,
     row_frequency_converter,
     table_file_converter,
 )
@@ -990,3 +992,36 @@ def test_convert_cli_option_invalid_value_reported_clearly() -> None:
     assert result.exit_code != 0
     assert isinstance(result.exception, ValueError)
     assert "compresslevel" in str(result.exception)
+
+
+def test_parse_source_spec_without_regex() -> None:
+    assert parse_source_spec(Plain.mime_like, Plain) == (Plain, None)
+
+
+def test_parse_source_spec_with_regex() -> None:
+    datatype, pattern = parse_source_spec(f"{Plain.mime_like}:.*\\.txt$", Plain)
+    assert datatype is Plain
+    assert pattern is not None
+    assert pattern.pattern == r".*\.txt$"
+
+
+def test_parse_source_spec_rejects_empty_regex() -> None:
+    with pytest.raises(ValueError, match="empty path regex"):
+        parse_source_spec(f"{Plain.mime_like}:", Plain)
+
+
+def test_parse_source_spec_rejects_invalid_regex() -> None:
+    with pytest.raises(ValueError, match="Invalid path regex"):
+        parse_source_spec(f"{Plain.mime_like}:[", Plain)
+
+
+def test_output_resource_resolves_copy_and_conversion() -> None:
+    copied = OutputResource(f"{Plain.mime_like}:.*\\.txt$", "copy", "SOURCE").resolve(
+        Plain
+    )
+    assert copied[:3] == (Plain, None, {})
+    assert copied[3] is not None
+    assert copied[3].pattern == r".*\.txt$"
+
+    converted = OutputResource(Plain.mime_like, Plain.mime_like, "TEXT").resolve(Plain)
+    assert converted == (Plain, Plain, {}, None)

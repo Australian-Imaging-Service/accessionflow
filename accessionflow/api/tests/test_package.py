@@ -7,6 +7,7 @@ from click.testing import CliRunner
 from fileformats.generic import File
 from fileformats.medimage import DicomImage, DicomSeries
 from fileformats.testing import MyFormat, MyFormatGz
+from fileformats.text import Plain
 from pydicom.dataset import FileDataset, FileMetaDataset
 from pydicom.uid import ExplicitVRLittleEndian, generate_uid
 
@@ -506,3 +507,32 @@ def test_package_regex_only_converts_matching_source_resources(
     assert set(packaged.acquisitions["2"].resources) == {"SOURCE"}
     assert len(converted_sources) == 1
     assert converted_sources[0].name == "source.my"
+
+
+def test_package_rejects_invalid_source_datatype(tmp_path: Path) -> None:
+    with pytest.raises(TypeError, match="Source datatype"):
+        package(
+            tmp_path,
+            tmp_path / "output",
+            {"COPY": (str, None, {}, None)},
+        )
+
+
+def test_package_rejects_union_with_invalid_source_member(
+    tmp_path: Path,
+) -> None:
+    with pytest.raises(TypeError, match="Source datatype"):
+        package(
+            tmp_path,
+            tmp_path / "output",
+            {"COPY": (Plain | str, None, {}, None)},
+        )
+
+
+def test_package_rejects_invalid_target_datatype(tmp_path: Path) -> None:
+    with pytest.raises(TypeError, match="Output datatype"):
+        package(
+            tmp_path,
+            tmp_path / "output",
+            {"COPY": (Plain, str, {}, None)},
+        )

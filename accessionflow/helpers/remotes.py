@@ -352,6 +352,7 @@ class S3SessionListing(SessionListing):
         if not isinstance(fields, dict):
             raise ValueError(f"Malformed {Fields.FNAME} in '{self.name}'")
         return fields
+
     def resource_file_sizes(self, resource_path: str) -> dict[str, int]:
         """The sizes from the bucket listing, so that nothing is downloaded."""
         parts = resource_path.split("/")

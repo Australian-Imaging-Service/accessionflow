@@ -149,6 +149,18 @@ def test_fields_does_not_finalize_output_when_extraction_fails(
     assert source_dir.exists()
 
 
+def test_fields_extract_accepts_string_spec() -> None:
+    fields = Fields({}, None)
+
+    extracted = fields.extract(
+        {"session-field": "preserved"},
+        {"custom_field": "session-field"},
+    )
+
+    assert extracted == {"custom_field": "preserved"}
+    assert dict(fields) == {"custom_field": "preserved"}
+
+
 def _staged_session_with_fields(input_dir: Path) -> Path:
     _, session_dir = _staged_session(input_dir)
     session = Accession.load(session_dir)
