@@ -1,3 +1,4 @@
+import json
 import typing as ty
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -8,6 +9,7 @@ from moto import mock_aws
 
 from accessionflow.helpers.arg_types import StoreCredentials
 from accessionflow.helpers.remotes import iterate_s3_sessions
+from accessionflow.helpers.run_uid import staged_name
 from accessionflow.stores.xnat.api.store_api import store
 from accessionflow.stores.xnat.remotes import (
     XnatS3SessionListing,
@@ -15,6 +17,8 @@ from accessionflow.stores.xnat.remotes import (
 )
 
 BUCKET = "session-label-test-bucket"
+LABELS = {"project": "PROJECT", "subject": "SUBJECT", "session": "SESSION"}
+LABELLED = staged_name(LABELS)
 CREDENTIALS = StoreCredentials(access_key="key", access_secret="secret")
 
 
@@ -40,25 +44,31 @@ def test_s3_session_label_folder_uses_session_only_listing(
         s3.create_bucket(Bucket=BUCKET)
         for key in (
             "desired_structure/000077/radiology-doc-report/radiology-doc-report.pdf",
-            "desired_structure/PROJECT.SUBJECT.SESSION/REPORT/report.pdf",
+            f"desired_structure/{LABELLED}/REPORT/report.pdf",
         ):
             s3.put_object(Bucket=BUCKET, Key=key, Body=b"%PDF-1.4\n")
+        # A staged accession is named by the hash of its labels, which it saves
+        s3.put_object(
+            Bucket=BUCKET,
+            Key=f"desired_structure/{LABELLED}/__METADATA__.json",
+            Body=json.dumps({"__labels__": LABELS}).encode(),
+        )
 
         listings = _listings(tmp_path)
+        # The labelled listing reads its labels from the bucket
+        by_name = {listing.name: listing for listing in listings}
+        session_only = by_name["000077"]
+        assert isinstance(session_only, XnatS3SessionOnlyListing)
+        assert session_only.session_id == "000077"
+        assert session_only.is_session_only
+        assert session_only.resource_paths == {"radiology-doc-report"}
 
-    by_name = {listing.name: listing for listing in listings}
-    session_only = by_name["000077"]
-    assert isinstance(session_only, XnatS3SessionOnlyListing)
-    assert session_only.session_id == "000077"
-    assert session_only.is_session_only
-    assert session_only.resource_paths == {"radiology-doc-report"}
-
-    labelled = by_name["PROJECT.SUBJECT.SESSION"]
-    assert type(labelled) is XnatS3SessionListing
-    assert not labelled.is_session_only
-    assert labelled.project_id == "PROJECT"
-    assert labelled.subject_id == "SUBJECT"
-    assert labelled.session_id == "SESSION"
+        labelled = by_name[LABELLED]
+        assert type(labelled) is XnatS3SessionListing
+        assert not labelled.is_session_only
+        assert labelled.project_id == "PROJECT"
+        assert labelled.subject_id == "SUBJECT"
+        assert labelled.session_id == "SESSION"
 
 
 def _session_only_listing(tmp_path: Path) -> XnatS3SessionOnlyListing:

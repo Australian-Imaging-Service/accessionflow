@@ -38,7 +38,8 @@ INPUT_DIR is the path to the directory containing the collated-but-not-yet-label
 accessions (the output of the 'collate' command)
 
 OUTPUT_DIR is the directory that the labelled accessions will be written to, each in a
-directory named '<project>.<subject>.<session>'
+directory named by a hash of its project, subject and session, which are saved in its
+metadata, so the name holds no personal health information
 
 {deprecation}If a label can't be resolved from an accession's metadata, it is given a unique
 'INVALID_MISSING_<FIELD>_<random>' placeholder instead of being dropped, and the whole

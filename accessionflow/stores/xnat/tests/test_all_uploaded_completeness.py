@@ -16,11 +16,18 @@ from unittest import mock
 import pytest
 from xnat.core import XNATBaseListing, XNATBaseObject
 
+from accessionflow.model.tests.staged import (
+    LABELS,
+    make_staged_dir,
+    staged_dirname,
+)
 from accessionflow.stores.xnat.remotes import (
     XnatLocalSessionListing,
     XnatS3SessionListing,
     XnatSessionOnlyListing,
 )
+
+SESSION_NAME = staged_dirname()
 
 RESOURCE_PATH = "1.scan_one/DICOM"
 LOCAL = {"a.dcm": "d1", "b.dcm": "d2", "c.dcm": "d3"}
@@ -145,10 +152,16 @@ class FakeXnat:
 
 
 def _listing(
-    tmp_path: ty.Any, manifests: ty.Dict[str, ty.Dict[str, str]]
+    tmp_path: ty.Any,
+    manifests: ty.Dict[str, ty.Dict[str, str]],
+    labels: ty.Mapping[str, str] = LABELS,
 ) -> XnatS3SessionListing:
     # Subclass so the patched properties don't leak into other tests
     class Listing(XnatS3SessionListing):
+        @property
+        def saved_labels(self) -> ty.Dict[str, str]:
+            return dict(labels)
+
         @property
         def resource_paths(self) -> ty.Set[str]:
             return set(manifests)
@@ -157,7 +170,9 @@ def _listing(
         def resource_manifests(self) -> ty.Dict[str, ty.Dict[str, ty.Any]]:
             return {p: {"checksums": c} for p, c in manifests.items()}
 
-    return Listing(name="proj.subj.sess", objects=[], bucket=None, cache_path=tmp_path)
+    return Listing(
+        name=staged_dirname(labels), objects=[], bucket=None, cache_path=tmp_path
+    )
 
 
 def _one_scan(files: ty.Dict[str, str]) -> FakeXnat:
@@ -174,7 +189,7 @@ def test_local_listing_ignores_a_batch_folder_left_by_a_killed_uploader(
 ) -> None:
     """The orphan ".<resource>-upload-*" folder is not a resource: a complete
     session is still skipped, not prepared and checked again on every pass."""
-    session_dir = tmp_path / "proj.subj.sess"
+    session_dir = make_staged_dir(tmp_path)
     resource_dir = session_dir / RESOURCE_PATH
     resource_dir.mkdir(parents=True)
     for name in LOCAL:
@@ -199,7 +214,7 @@ def test_s3_listing_ignores_a_batch_folder_copied_with_the_session(
         ([".notes-upload-orphan", "notes.txt"], None),
     ]
     listing = XnatS3SessionListing(
-        name="proj.subj.sess", objects=objects, bucket=None, cache_path=tmp_path
+        name=SESSION_NAME, objects=objects, bucket=None, cache_path=tmp_path
     )
     assert listing.resource_paths == {RESOURCE_PATH}
 
@@ -246,6 +261,10 @@ def test_unreadable_manifests_do_not_vote_the_session_complete(
 
     class Listing(XnatS3SessionListing):
         @property
+        def saved_labels(self):  # type: ignore[no-untyped-def]
+            return dict(LABELS)
+
+        @property
         def resource_paths(self) -> ty.Set[str]:
             return {RESOURCE_PATH}
 
@@ -253,9 +272,7 @@ def test_unreadable_manifests_do_not_vote_the_session_complete(
         def resource_manifests(self) -> ty.Dict[str, ty.Dict[str, ty.Any]]:
             raise OSError("read timeout from S3")
 
-    listing = Listing(
-        name="proj.subj.sess", objects=[], bucket=None, cache_path=tmp_path
-    )
+    listing = Listing(name=SESSION_NAME, objects=[], bucket=None, cache_path=tmp_path)
     assert listing.all_uploaded(_one_scan(dict(LOCAL))) is False, (  # type: ignore[arg-type]
         "a session whose completeness cannot be determined must not be "
         "reported as uploaded"
@@ -344,8 +361,7 @@ def test_project_is_found_by_name(tmp_path: ty.Any) -> None:
 
 
 def test_session_is_found_by_id(tmp_path: ty.Any) -> None:
-    listing = _listing(tmp_path, {RESOURCE_PATH: LOCAL})
-    listing.name = "proj.subj.E1"
+    listing = _listing(tmp_path, {RESOURCE_PATH: LOCAL}, {**LABELS, "session": "E1"})
     assert listing.all_uploaded(_one_scan(dict(LOCAL))) is True  # type: ignore[arg-type]
 
 

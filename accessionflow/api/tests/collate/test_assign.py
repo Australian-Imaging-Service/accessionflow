@@ -12,6 +12,7 @@ from accessionflow.api.collate import (
 )
 from accessionflow.exceptions import LabelsNotAssignedError
 from accessionflow.helpers.arg_types import IDSpec
+from accessionflow.helpers.run_uid import staged_name
 from accessionflow.model.accession import Accession
 
 LABEL_FIELDS = {"project": "project", "subject": "PatientID", "session": "visit"}
@@ -33,7 +34,8 @@ def test_assign_labels(tmp_path: Path) -> None:
     result = assign_labels(accession, LABEL_FIELDS, acquisition_field="desc")
     assert result is accession
     assert accession.labels == {"project": "PROJ", "subject": "P01", "session": "V1"}
-    assert accession.name == "PROJ.P01.V1"
+    assert accession.name == staged_name(accession.labels)
+    assert accession.labels == {"project": "PROJ", "subject": "P01", "session": "V1"}
     assert accession.acquisitions["scan"].type == "T1w"
 
 
@@ -83,6 +85,7 @@ def test_constant_labels_match_the_saved_metadata(tmp_path: Path) -> None:
     apply_constant_fields([fileset], constants)
     (accession,) = group_into_accessions([fileset], [IDSpec("sess")], [IDSpec("name")])
     assign_labels(accession, fields)
-    assert accession.name == "PROJ.s1.scan"
+    assert accession.labels == {"project": "PROJ", "subject": "s1", "session": "scan"}
+    assert accession.name == staged_name(accession.labels)
     assert accession.metadata["project"] == "PROJ"
     assert accession.metadata["StudyComments"] == "from the files"

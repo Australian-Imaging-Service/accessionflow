@@ -27,8 +27,7 @@ from accessionflow.api.collate import (
     reserve_run_uid,
 )
 from accessionflow.api.collate import claim as claim_module
-from accessionflow.helpers.run_uid import RUN_UID_RE
-from accessionflow.model.accession import Accession
+from accessionflow.helpers.run_uid import RUN_UID_RE, split_staged_name, staged_name
 
 NOW = datetime(2026, 11, 24, 1, 2, 3, tzinfo=UTC)
 
@@ -74,11 +73,10 @@ def test_make_run_uid_differs_in_the_same_second() -> None:
 
 
 def test_make_run_uid_round_trips_through_staged_dirname() -> None:
-    """The run UID follows the labels in a staged directory's name, separated by '.'"""
+    """The run UID follows the staged name, a hash of the labels, after a '_'"""
     run_uid = make_run_uid(now=NOW)
-    labels, parsed = Accession._labels_from_dirname(f"proj.subj.sess.{run_uid}", {})
-    assert parsed == run_uid
-    assert labels == {"project": "proj", "subject": "subj", "session": "sess"}
+    name = staged_name({"project": "proj", "subject": "subj", "session": "sess"})
+    assert split_staged_name(f"{name}_{run_uid}") == (name, run_uid)
 
 
 # claim_input_files ----------------------------------------------------------------

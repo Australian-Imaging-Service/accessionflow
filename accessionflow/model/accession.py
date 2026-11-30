@@ -49,10 +49,10 @@ from accessionflow.helpers.arg_types import (
 from accessionflow.helpers.fields import Fields
 from accessionflow.helpers.metadata import Metadata
 from accessionflow.helpers.run_uid import (
-    PRIMARY_LABEL_RE,
-    RUN_UID_RE,
     RUN_UID_SEPARATOR,
-    split_name_suffix,
+    STAGED_LEVELS,
+    split_staged_name,
+    staged_name,
 )
 
 from .acquisition import Acquisition
@@ -457,10 +457,10 @@ class Accession:
     # Directory-name prefix used to flag sessions that have been collated into scans but
     # not yet had project/subject/session IDs assigned to them. Session UIDs (e.g. DICOM
     # StudyInstanceUID) commonly contain '.'s, so a distinct prefix is needed to tell
-    # them apart from labelled "PROJECT.SUBJECT.SESSION" directory names when reloading.
+    # them apart from labelled "<hash of the labels>" directory names when reloading.
     PRE_LABEL_PREFIX = "_."
     # Metadata key the originating session UID is stashed under when saving, so it can
-    # be recovered on reload even after the directory has been renamed to PROJECT.SUBJECT.SESSION
+    # be recovered on reload even after the directory has been renamed to its staged name
     UID_METADATA_KEY = "__uid__"
     # Metadata keys the labels (in level order) and the name of the data store they
     # were assigned for are saved under, so the level names can be recovered on reload
@@ -492,9 +492,11 @@ class Accession:
 
     @property
     def name(self) -> str | None:
+        """The accession's staged name, a hash of its labels (`staged_name`), which
+        holds none of them, or None if it hasn't been labelled"""
         if not self.labels:
             return None
-        return ".".join(self.labels.values())
+        return staged_name(self.labels)
 
     @property
     def invalid_ids(self) -> bool:
@@ -502,7 +504,8 @@ class Accession:
 
     @property
     def path(self) -> str:
-        return ":".join(self.labels.values())
+        """How the accession is named in messages: its staged name, not its labels"""
+        return self.name or f"{self.PRE_LABEL_PREFIX}{self.uid}"
 
     @property
     def staging_relpath(self) -> list[str]:
@@ -1223,8 +1226,8 @@ class Accession:
         Parameters
         ----------
         yaml_path : Path
-            path to a YAML file named after the accession's labels, joined by '.',
-            e.g. PROJECT.SUBJECT.SESSION.yaml
+            path to a YAML file named after the accession's staged name (a hash of its
+            labels, which it holds in its '__labels__'), e.g. 3f9a0c1d2e4b5a67.yaml
 
         Returns
         -------
@@ -1233,11 +1236,11 @@ class Accession:
         """
         with open(yaml_path) as f:
             metadata = yaml.safe_load(f)
-        labels, run_uid = cls._labels_from_dirname(yaml_path.stem, metadata)
+        labels, run_uid = cls._labels_and_suffix(yaml_path.stem, metadata)
         if run_uid is not None:
             raise ValueError(
-                f"Expected metadata YAML filename to be the accession's labels joined by "
-                f"'.', e.g. PROJECT.SUBJECT.SESSION.yaml, got '{yaml_path.name}'"
+                f"Expected metadata YAML filename to be the accession's staged name, "
+                f"e.g. 3f9a0c1d2e4b5a67.yaml, got '{yaml_path.name}'"
             )
         session = cls(
             uid=metadata[cls.UID_METADATA_KEY],
@@ -1282,15 +1285,15 @@ class Accession:
             # IDs assigned to it
             session = cls(uid=session_dir.name[len(cls.PRE_LABEL_PREFIX) :])
         else:
-            # The level names are read from the saved metadata, as the directory name
-            # only holds the labels' values
+            # The labels are read from the saved metadata, as the directory name is
+            # only a hash of them
             metadata_fpath = session_dir / Metadata.FNAME
             saved_metadata = (
                 json.loads(metadata_fpath.read_text())
                 if metadata_fpath.exists()
                 else {}
             )
-            labels, run_uid = cls._labels_from_dirname(session_dir.name, saved_metadata)
+            labels, run_uid = cls._labels_and_suffix(session_dir.name, saved_metadata)
             session = cls(
                 uid=session_dir.name,
                 labels=labels,
@@ -1349,62 +1352,44 @@ class Accession:
             return self.staging_relpath[0]
         session_dirname = self.name
         if self.run_uid:
-            # A run UID, or the primary label of a combined accession, is joined with
-            # '_'; any other suffix (e.g. one loaded from an old directory) with '.',
-            # so the name always parses back
-            separator = (
-                RUN_UID_SEPARATOR
-                if RUN_UID_RE.fullmatch(self.run_uid)
-                or PRIMARY_LABEL_RE.fullmatch(self.run_uid)
-                else "."
-            )
-            session_dirname += f"{separator}{self.run_uid}"
+            # A run UID, or the primary label of a combined accession. The name holds no
+            # '_', so it always parses back (`split_staged_name`)
+            session_dirname += f"{RUN_UID_SEPARATOR}{self.run_uid}"
         return session_dirname
 
     # The levels every accession is labelled with, whatever store it is going to
-    LABEL_LEVELS = ("project", "subject", "session")
-    # The label levels of accessions staged before the levels were saved, which were
-    # always these
-    LEGACY_LABEL_LEVELS = LABEL_LEVELS
+    LABEL_LEVELS = STAGED_LEVELS
 
     @classmethod
-    def _labels_from_dirname(
-        cls, dirname: str, metadata: ty.Mapping[str, ty.Any]
+    def _labels_and_suffix(
+        cls, name: str, metadata: ty.Mapping[str, ty.Any]
     ) -> tuple[dict[str, str], str | None]:
-        """The labels (and suffix, if present) of a labelled accession's directory
-        name, which holds the labels' values joined by '.' followed by an optional
-        suffix, a run UID or a combined accession's primary label, joined by '_' (or, in
-        names written before, by '.'). The level names are
-        taken from the accession's saved metadata, or are XNAT's
-        project/subject/session for accessions staged before they were saved"""
+        """The labels saved in a staged accession's metadata, and the suffix of its
+        name, a run UID or a combined accession's primary label
+
+        Raises
+        ------
+        AccessionParseError
+            if the metadata holds no labels, or the name isn't the hash of them,
+            optionally followed by '_<suffix>'
+        """
         saved = metadata.get(cls.LABELS_METADATA_KEY)
-        levels = list(saved) if saved else list(cls.LEGACY_LABEL_LEVELS)
-        # With the saved labels, a suffix of any kind (a run UID, or the primary label
-        # of a combined accession) is split off exactly; without them, only a run UID
-        dirname, run_uid = split_name_suffix(
-            dirname, list(saved.values()) if saved else None
-        )
-        if run_uid is not None:
-            parts = dirname.split(".")
-            if len(parts) != len(levels):
-                raise AccessionParseError(
-                    f"Expected the name of '{dirname}_{run_uid}' to hold the {levels} "
-                    "labels joined by '.', followed by '_' and a run UID"
-                )
-            return dict(zip(levels, parts)), run_uid
-        if "." in dirname or saved:
-            parts = dirname.split(".")
-        else:
-            # Backwards compatibility with old delimiter
-            parts = dirname.split("-")
-        if len(parts) not in (len(levels), len(levels) + 1):
+        if not saved:
             raise AccessionParseError(
-                f"Expected the name of '{dirname}' to hold the {levels} labels "
-                "joined by '.', optionally followed by a run UID"
+                f"'{name}' has no labels saved in its metadata "
+                f"({cls.LABELS_METADATA_KEY})"
             )
-        labels = dict(zip(levels, parts))
-        run_uid = parts[len(levels)] if len(parts) > len(levels) else None
-        return labels, run_uid
+        labels = dict(saved)
+        try:
+            hashed, suffix = split_staged_name(name)
+        except ValueError:
+            hashed, suffix = None, None
+        if hashed is None or hashed != staged_name(labels):
+            raise AccessionParseError(
+                f"'{name}' isn't named by its labels: a staged accession is named "
+                "'<hash of its labels>[_<suffix>]'"
+            )
+        return labels, suffix
 
     @classmethod
     @contextmanager

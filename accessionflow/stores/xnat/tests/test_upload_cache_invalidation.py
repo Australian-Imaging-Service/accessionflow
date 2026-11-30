@@ -16,8 +16,14 @@ import typing as ty
 from pathlib import Path
 from unittest import mock
 
+from accessionflow.model.tests.staged import (
+    make_staged_dir,
+    staged_dirname,
+)
 from accessionflow.stores.xnat.api.store_api import store
 from accessionflow.stores.xnat.remotes import XnatLocalSessionListing
+
+SESSION_NAME = staged_dirname()
 
 
 class RecordingConnection:
@@ -47,7 +53,7 @@ class FakeRepo:
 
 
 def _upload_one_session(tmp_path: Path, uploaded: bool) -> ty.List[str]:
-    (tmp_path / "proj.subj.sess").mkdir()
+    make_staged_dir(tmp_path)
     events: ty.List[str] = []
     with (
         mock.patch.object(
@@ -87,7 +93,7 @@ def test_a_pass_with_nothing_to_upload_builds_no_xnatpy_objects(
 def test_accession_without_xnat_levels_is_refused(tmp_path: Path) -> None:
     """The naming step refuses labels that aren't XNAT's project, subject and session,
     e.g. those of 'label folder --level'"""
-    (tmp_path / "SYD.P01").mkdir()
+    make_staged_dir(tmp_path)  # the mocked load gives it a folder store's levels
     events: ty.List[str] = []
     with (
         mock.patch.object(XnatLocalSessionListing, "all_uploaded", return_value=False),

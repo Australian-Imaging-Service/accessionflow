@@ -8,6 +8,10 @@ import pytest
 from xnat.session import BaseXNATSession
 
 from accessionflow.model.accession import Accession
+from accessionflow.model.tests.staged import (
+    LABELS,
+    staged_dirname,
+)
 from accessionflow.stores.xnat.remotes import (
     IDENTITY_PATH,
     XnatLocalSessionListing,
@@ -19,6 +23,8 @@ from accessionflow.stores.xnat.tests.test_all_uploaded_completeness import (
     RESOURCE_PATH,
     FakeXnat,
 )
+
+SESSION_NAME = staged_dirname()
 
 
 class IdentityXnat(FakeXnat):
@@ -65,11 +71,13 @@ class IdentityXnat(FakeXnat):
 
 
 def staged(tmp_path, uid="group-001"):
-    root = tmp_path / "proj.subj.sess"
+    root = tmp_path / SESSION_NAME
     resource = root / RESOURCE_PATH
     resource.mkdir(parents=True)
     (resource / "__MANIFEST__.json").write_text(json.dumps({"checksums": LOCAL}))
-    (root / "__METADATA__.json").write_text(json.dumps({"__uid__": uid}))
+    (root / "__METADATA__.json").write_text(
+        json.dumps({"__uid__": uid, "__labels__": LABELS})
+    )
     return XnatLocalSessionListing(root)
 
 
@@ -179,15 +187,15 @@ def test_unknown_local_uid_still_checks_subject(tmp_path, subject):
 def test_s3_metadata_is_checked_without_downloading_data(tmp_path):
     bucket = Mock()
     bucket.download_fileobj.side_effect = lambda key, stream, **kw: stream.write(
-        b'{"__uid__": "group-other"}'
+        json.dumps({"__uid__": "group-other", "__labels__": LABELS}).encode()
     )
     listing = XnatS3SessionListing(
-        "proj.subj.sess",
+        SESSION_NAME,
         bucket,
         [
             (
                 ["__METADATA__.json"],
-                SimpleNamespace(key="staged/proj.subj.sess/__METADATA__.json"),
+                SimpleNamespace(key=f"staged/{SESSION_NAME}/__METADATA__.json"),
             )
         ],
         tmp_path,
@@ -251,7 +259,7 @@ def test_s3_metadata_download_failure_is_not_unknown_identity(tmp_path):
     bucket = Mock()
     bucket.download_fileobj.side_effect = OSError("transport unavailable")
     listing = XnatS3SessionListing(
-        "proj.subj.sess",
+        SESSION_NAME,
         bucket,
         [(["__METADATA__.json"], SimpleNamespace(key="metadata"))],
         tmp_path,

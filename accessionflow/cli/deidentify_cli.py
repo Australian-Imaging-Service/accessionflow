@@ -25,8 +25,8 @@ DEIDENTIFIED_NAME_DEFAULT = "DEIDENTIFIED"
 imaging acquisition session
 
 INPUT_DIR is the path to the directory containing the labelled session directories to
-de-identify (the output of the 'label' stage). Each is named after the session's labels,
-e.g. <project>.<subject>.<session> for XNAT, and contains subdirectories for each
+de-identify (the output of the 'label' stage). Each is named by a hash of the
+session's project, subject and session labels, and contains subdirectories for each
 acquisition, which in turn contain its resource files.
 
 OUTPUT_DIR is the directory the de-identified sessions are written to, ready for the
@@ -80,7 +80,7 @@ only written if --reid-dir is given; see that option.
     help=(
         "The directory to save the re-identification metadata to, which can be used to "
         "re-identify the de-identified data if needed. One JSON file is written per "
-        "session, named after the session's directory, <labels>.json (or <labels>.json.enc "
+        "session, named after the session's directory, <name>.json (or <name>.json.enc "
         "if encrypted with "
         "--reid-encrypt-key). If this option is not given, the re-identification "
         "metadata is discarded rather than written to disk, which is the safer default "

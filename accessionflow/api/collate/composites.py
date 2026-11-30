@@ -445,7 +445,7 @@ def combine_run_accessions(
     raise_errors: bool = False,
 ) -> list[str]:
     """Combines the run accessions of each session that has had no new run accession
-    for the quiet period into one accession, ``<labels>_<primary_label>``, in the
+    for the quiet period into one accession, ``<name>_<primary_label>``, in the
     output directory (see ``prefect-migration-docs/ROADMAP.md``, Phase 1, Combine)
 
     1. Checks the arguments (`check_primary_label`) before anything is changed.
@@ -456,7 +456,7 @@ def combine_run_accessions(
        ``<output_dir>/__build__/<run_uid>/`` (`reserve_run_uid`).
     4. For each quiet group: `combine_accessions`, `deliver_combined` and
        `remove_run_accessions`. A group that fails has its run accessions moved to
-       ``<error_dir>/<labels>_<run_uid>/`` (`abandon_group`).
+       ``<error_dir>/<name>_<run_uid>/`` (`abandon_group`).
     5. Removes the build directory, however the run ends (`remove_build_dir`).
 
     Errors are returned rather than logged: the caller summarises them.

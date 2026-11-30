@@ -3,9 +3,10 @@ accession has arrived for it for a quiet period (see ``prefect-migration-docs/RO
 Phase 1, Combine)
 
 Each collate run delivers a run accession per project.subject.session it found files
-for, named ``<labels>_<run_uid>``, into a run-accessions directory. The combiner groups
+for, named ``<name>_<run_uid>`` (the name is a hash of its labels), into a run-accessions
+directory. The combiner groups
 them by their labels, and once a group's newest run accession is older than the quiet
-period, it combines the group into one accession, ``<labels>_<primary_label>``, in the
+period, it combines the group into one accession, ``<name>_<primary_label>``, in the
 output directory, and removes the run accessions.
 """
 
@@ -25,7 +26,7 @@ from accessionflow.helpers.run_uid import (
     PRIMARY_LABEL_RE,
     RUN_UID_RE,
     run_uid_time,
-    split_run_uid,
+    split_staged_name,
 )
 from accessionflow.model.accession import Accession
 
@@ -61,7 +62,8 @@ class RunAccessionGroup:
     Attributes
     ----------
     name : str
-        the labels joined by '.', e.g. ``P.S.V1``
+        their staged name, a hash of their labels (`staged_name`), e.g.
+        ``3f9a0c1d2e4b5a67``
     run_dirs : tuple[Path, ...]
         the run accessions' directories, oldest first
     newest : datetime
@@ -75,7 +77,7 @@ class RunAccessionGroup:
 
 def check_primary_label(primary_label: str) -> None:
     """Checks the primary label that names the combined accessions,
-    ``<labels>_<primary_label>``
+    ``<name>_<primary_label>``
 
     Raises
     ------
@@ -99,7 +101,8 @@ def list_run_accessions(runs_dir: Path) -> list[RunAccessionGroup]:
     """Lists the run accessions in the run-accessions directory, grouped by their
     labels
 
-    A run accession is a directory named ``<labels>_<run_uid>``. Hidden directories,
+    A run accession is a directory named ``<name>_<run_uid>``, where the name is a hash
+    of its labels (`staged_name`). Hidden directories,
     directories whose names start with ``__`` (e.g. the build directories), and any
     other entries are skipped.
 
@@ -121,8 +124,11 @@ def list_run_accessions(runs_dir: Path) -> list[RunAccessionGroup]:
     for entry in sorted(runs_dir.iterdir()):
         if entry.name.startswith((".", "__")) or not entry.is_dir():
             continue
-        name, run_uid = split_run_uid(entry.name)
-        if run_uid is None:
+        try:
+            name, run_uid = split_staged_name(entry.name)
+        except ValueError:
+            run_uid = None
+        if run_uid is None or not RUN_UID_RE.fullmatch(run_uid):
             logger.debug("Skipping '%s', which isn't a run accession", entry)
             continue
         by_name.setdefault(name, []).append((run_uid_time(run_uid), entry))
@@ -207,6 +213,14 @@ def combine_accessions(
     for accession in run_accessions:
         _use_saved_metadata(accession)
     oldest = run_accessions[0]
+    # The run accessions share a name, a hash of their labels, so different labels
+    # would be a collision of the hash
+    for run_dir, accession in zip(group.run_dirs, run_accessions):
+        if accession.labels != oldest.labels:
+            raise ValueError(
+                f"Run accessions '{group.run_dirs[0].name}' and '{run_dir.name}' share "
+                f"the name '{group.name}' but have different labels"
+            )
     combined = oldest.new_empty()
     combined.run_uid = None
     # The metadata is gathered in plain dicts and set at the end: reading the combined
@@ -280,7 +294,7 @@ def deliver_combined(
     copy_mode: FileSet.CopyMode = FileSet.CopyMode.hardlink_or_copy,
 ) -> Path:
     """Saves a combined accession into the build directory and moves it into the output
-    directory, as ``<labels>_<primary_label>``
+    directory, as ``<name>_<primary_label>``
 
     An accession that is already in the output directory under that name is never
     changed: it raises, so that the group is moved to the error directory, unless it is

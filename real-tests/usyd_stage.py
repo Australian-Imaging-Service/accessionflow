@@ -1,8 +1,9 @@
 """Collates and labels a USyd TBP raw-data export with 'collate folder'
 
 The DICOM series and Siemens Biograph Vision raw data in the export are collated into
-accessions labelled for XNAT, ``<PatientComments>.<PatientID>.<AccessionNumber>_combined``,
-in ``<WORK_DIR>/TEST-STAGED``, which ``usyd_upload.py`` and ``usyd_check_upload.py``
+accessions labelled with their ``<PatientComments>``, ``<PatientID>`` and
+``<AccessionNumber>``, each named ``<hash of the labels>_combined``, in
+``<WORK_DIR>/TEST-STAGED``, which ``usyd_upload.py`` and ``usyd_check_upload.py``
 read once it has been copied to the S3 bucket. Collate consumes its input, so each run
 collates a hard-linked copy of the export, ``<WORK_DIR>/INBOX``, and the export itself
 is left as it is.

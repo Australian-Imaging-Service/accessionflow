@@ -25,8 +25,15 @@ import pytest
 
 from accessionflow.exceptions import IncompleteCheckumsException
 from accessionflow.helpers.logging import JsonFormatter, logger
+from accessionflow.model.tests.staged import (
+    LABELS,
+    make_staged_dir,
+    staged_dirname,
+)
 from accessionflow.stores.xnat.api import store_api
 from accessionflow.stores.xnat.api.store_api import store
+
+SESSION_NAME = staged_dirname()
 
 EVENT = "xnat_repair_completed"
 UPLOADED = "Successfully uploaded all files in"
@@ -104,8 +111,16 @@ class FakeRepo:
 # ------------------------------------------------------------------ helpers
 
 
+# The labels of each session staged by name, saved in its metadata
+_LABELS_BY_NAME = {
+    staged_dirname(labels): labels
+    for labels in [LABELS] + [{**LABELS, "session": f"sess{i}"} for i in (1, 2, 3)]
+}
+
+
 def _stage(staging: Path, session: str, scans: ty.Iterable[str]) -> None:
     """Stage `session` with one DICOM resource per scan: a.dat on XNAT, b.dat not."""
+    make_staged_dir(staging, _LABELS_BY_NAME[session])
     for scan in scans:
         res = staging / session / scan / "DICOM"
         res.mkdir(parents=True)
@@ -194,7 +209,7 @@ def _run(staging: Path, outcomes: dict[str, str], **kwargs: ty.Any) -> list[str]
 
 def test_upload_passes_date_field_to_xnat_session_creation(tmp_path: Path) -> None:
     staging = tmp_path / "staged"
-    _stage(staging, "proj.subj.sess", ["1.t1"])
+    _stage(staging, SESSION_NAME, ["1.t1"])
     observed: list[str | None] = []
 
     assert (
@@ -214,7 +229,7 @@ def test_failed_repair_emits_no_completion(
     tmp_path: Path, json_log: JsonCapture, outcome: str
 ) -> None:
     """(a) The attempt line is logged; the completion must not be."""
-    _stage(tmp_path, "proj.subj.sess", ["1.t1"])
+    _stage(tmp_path, SESSION_NAME, ["1.t1"])
 
     errors = _run(tmp_path, {"1": outcome})
 
@@ -239,13 +254,13 @@ def test_earlier_success_then_later_failure_emits_none(
     scan 2 (fails, or is unrepairable), so a per-resource emit would already
     have fired by the time the session fails.
     """
-    _stage(tmp_path, "proj.subj.sess", ["1.t1", "2.t2"])
+    _stage(tmp_path, SESSION_NAME, ["1.t1", "2.t2"])
 
     errors = _run(tmp_path, {"1": "lands", "2": later}, xnat_max_workers=1)
 
     assert errors
     assert any(
-        "Uploaded 'proj:subj:sess:1-t1:DICOM'" in m for m in json_log.messages()
+        f"Uploaded '{SESSION_NAME}:1-t1:DICOM'" in m for m in json_log.messages()
     ), "scan 1 should have been re-sent successfully first"
     assert json_log.events() == [], (
         "a completion was logged for a session that did not upload cleanly"
@@ -256,7 +271,7 @@ def test_successful_repair_emits_exactly_one_event(
     tmp_path: Path, json_log: JsonCapture
 ) -> None:
     """(c) One JSON line, carrying session and resources, before the success line."""
-    _stage(tmp_path, "proj.subj.sess", ["1.t1", "2.t2"])
+    _stage(tmp_path, SESSION_NAME, ["1.t1", "2.t2"])
 
     errors = _run(tmp_path, {"1": "lands", "2": "lands"})
 
@@ -266,12 +281,12 @@ def test_successful_repair_emits_exactly_one_event(
     (event,) = events
     assert event["level"] == "INFO"
     assert event["logger"] == "accessionflow"
-    assert event.get("session") == "proj.subj.sess", "extra= must carry session"
+    assert event.get("session") == SESSION_NAME, "extra= must carry session"
     assert event.get("resources") == 2, "extra= must carry the resource count"
     assert event["message"].startswith("Completed repair of 2 incomplete resource(s)")
     messages = json_log.messages()
     assert messages.index(event["message"]) < messages.index(
-        f"{UPLOADED} 'proj.subj.sess'"
+        f"{UPLOADED} '{SESSION_NAME}'"
     ), "the completion shares the success line's gate and precedes it"
 
 
@@ -285,15 +300,15 @@ def test_one_pass_reports_each_session_on_its_own(
     runs, at least one clean session follows another repair, so a list that
     leaked across sessions would inflate its count.
     """
-    _stage(tmp_path, "proj.subj.sess1", ["1.t1"])
-    _stage(tmp_path, "proj.subj.sess2", ["2.t2"])
-    _stage(tmp_path, "proj.subj.sess3", ["3.t3"])
+    _stage(tmp_path, staged_dirname({**LABELS, "session": "sess1"}), ["1.t1"])
+    _stage(tmp_path, staged_dirname({**LABELS, "session": "sess2"}), ["2.t2"])
+    _stage(tmp_path, staged_dirname({**LABELS, "session": "sess3"}), ["3.t3"])
 
     _run(tmp_path, {"1": "lands", "2": "raises", "3": "lands"})
 
     assert sorted(
         (e.get("session"), e.get("resources")) for e in json_log.events()
     ) == [
-        ("proj.subj.sess1", 1),
-        ("proj.subj.sess3", 1),
+        (staged_dirname({**LABELS, "session": "sess1"}), 1),
+        (staged_dirname({**LABELS, "session": "sess3"}), 1),
     ]

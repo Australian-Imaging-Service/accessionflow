@@ -28,13 +28,17 @@ from accessionflow.api.collate import (
 from accessionflow.api.collate import claim as claim_module
 from accessionflow.api.staging import BUILD_NAME_DEFAULT
 from accessionflow.helpers.arg_types import IDSpec, MetadataTable, PathMetadataPattern
-from accessionflow.helpers.run_uid import RUN_UID_RE
+from accessionflow.helpers.run_uid import RUN_UID_RE, staged_name
 from accessionflow.model.accession import Accession
 from accessionflow.model.resource import Resource
 from accessionflow.sources.folder.api.collate_api import collate
 
 LABEL_FIELDS = {"project": "project", "subject": "sess", "session": "visit"}
 SESS_NAME = [PathMetadataPattern("{sess}/{name}.json", Json)]
+# The names the accessions of sessions s1 and s2 are staged under
+S1, S2 = (
+    staged_name({"project": "P", "subject": f"s{i}", "session": "v1"}) for i in (1, 2)
+)
 
 
 class Dirs(ty.NamedTuple):
@@ -126,7 +130,7 @@ def test_delivers_and_leaves_the_rest(dirs: Dirs, tmp_path: Path) -> None:
     )
     assert errors == []
     (name,) = _delivered(dirs)
-    assert name.startswith("P.s1.v1_")
+    assert name.startswith(f"{S1}_")
     assert sorted(Accession.load(dirs.output / name).acquisitions) == ["a", "b"]
     run_dir = _only_run_dir(dirs.unprocessed)
     assert name.endswith(f"_{run_dir.name}")  # named with the run's UID
@@ -145,7 +149,7 @@ def test_accession_that_cant_be_labelled(dirs: Dirs, tmp_path: Path) -> None:
     (error,) = errors
     assert "'s2'" in error
     assert "['visit']" in error
-    assert [n.split("_")[0] for n in _delivered(dirs)] == ["P.s1.v1"]
+    assert [n.split("_")[0] for n in _delivered(dirs)] == [S1]
     reasons = _reasons(_only_run_dir(dirs.unprocessed))
     entry = reasons[f"{CLAIMED_FILES_DIRNAME}/s2/b.json"]
     assert entry["reason"] == "failed"
@@ -239,7 +243,7 @@ def test_constant_labels_are_saved_in_the_metadata(dirs: Dirs, tmp_path: Path) -
     _write(dirs.inbox, {"s1/a.json": "{}"})
     assert _run(dirs, metadata_tables=[_visit_table(tmp_path, "s1")]) == []
     (name,) = _delivered(dirs)
-    assert name.startswith("P.s1.v1_")
+    assert name.startswith(f"{S1}_")
     accession = Accession.load(dirs.output / name)
     assert accession.metadata["project"] == "P"
     assert accession.labels["project"] == "P"
@@ -282,11 +286,11 @@ def test_files_that_arrive_during_a_run_wait_for_the_next(
     assert [p.relative_to(dirs.inbox).as_posix() for p in _files_under(dirs.inbox)] == [
         "s2/late.json"
     ]
-    assert [n.split("_")[0] for n in _delivered(dirs)] == ["P.s1.v1"]
+    assert [n.split("_")[0] for n in _delivered(dirs)] == [S1]
 
     monkeypatch.setattr(BuildFilesets, "act", real_act)
     assert _run(dirs, metadata_tables=[table]) == []
-    assert sorted(n.split("_")[0] for n in _delivered(dirs)) == ["P.s1.v1", "P.s2.v1"]
+    assert sorted(n.split("_")[0] for n in _delivered(dirs)) == sorted([S1, S2])
     assert _files_under(dirs.inbox) == []
 
 
@@ -299,7 +303,7 @@ def test_run_uid_clash_makes_another(
     uids = iter([taken, free])
     monkeypatch.setattr(claim_module, "make_run_uid", lambda: next(uids))
     assert _run(dirs, metadata_tables=[_visit_table(tmp_path, "s1")]) == []
-    assert _delivered(dirs) == [f"P.s1.v1_{free}"]
+    assert _delivered(dirs) == [f"{S1}_{free}"]
 
 
 def test_every_run_uid_taken(
@@ -418,7 +422,7 @@ def test_dicom_delivered_labelled(dirs: Dirs, dicom_source: Path) -> None:
     assert _run_dicom(dirs, dicom_source) == []
     (name,) = _delivered(dirs)
     assert not name.startswith(Accession.PRE_LABEL_PREFIX)
-    assert name.startswith("PROJECT_ID.")
+    assert Accession.load(dirs.output / name).labels["project"] == "PROJECT_ID"
     assert RUN_UID_RE.search(name)
     acquisition_dirs = [d for d in (dirs.output / name).iterdir() if d.is_dir()]
     assert len(acquisition_dirs) == 1

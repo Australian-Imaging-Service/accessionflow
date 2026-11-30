@@ -63,7 +63,7 @@ def assign_labels(
     """Assigns an accession its labels from its metadata, ``project``, ``subject`` and
     ``session``, and a description for each acquisition. The labels are store-neutral:
     no store is recorded, and each store names the accession at the store stage. The
-    labels name the accession's directory in the target directory, ``<labels>_<run_uid>``
+    labels name the accession's directory in the target directory, ``<name>_<run_uid>``, where the name is a hash of them
     (`move_to_target`).
 
     The labels are made from the metadata only, so the directory name matches the

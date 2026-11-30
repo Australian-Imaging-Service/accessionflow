@@ -13,6 +13,7 @@ from accessionflow.helpers.arg_types import StoreCredentials
 from accessionflow.helpers.remotes import iterate_s3_sessions
 from accessionflow.model.accession import Accession
 from accessionflow.model.resource import Resource
+from accessionflow.model.tests.staged import make_staged_dir
 
 
 def _saved(tmp_path: Path, directory: bool = False) -> Path:
@@ -21,7 +22,7 @@ def _saved(tmp_path: Path, directory: bool = False) -> Path:
     data = source / "payload.txt"
     data.write_text("complete data")
     fileset = Directory(source) if directory else FileSet(data)
-    scan = tmp_path / "edge" / "PROJECT.SUBJECT.SESSION" / "1.test"
+    scan = make_staged_dir(tmp_path / "edge") / "1.test"
     scan.mkdir(parents=True)
     Resource(name="DATA", fileset=fileset).save(scan)
     resource = scan / "DATA"

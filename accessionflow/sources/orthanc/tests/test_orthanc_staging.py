@@ -36,6 +36,7 @@ from medimages4tests.dummy.dicom.pet.topogram.siemens.biograph_vision.vr20b impo
 )
 
 from accessionflow.exceptions import DifferingCheckumsException
+from accessionflow.helpers.run_uid import staged_name
 from accessionflow.model.accession import Accession
 from accessionflow.sources.orthanc import staging as staging_module
 from accessionflow.sources.orthanc.staging import stage_studies
@@ -692,7 +693,12 @@ def test_stage_studies_preserves_grouping_uid_through_label(tmp_path):
         )
         == []
     )
-    reloaded = Accession.load(labelled / "PROJ.subject1.ACC-READY")
+    reloaded = Accession.load(
+        labelled
+        / staged_name(
+            {"project": "PROJ", "subject": "subject1", "session": "ACC-READY"}
+        )
+    )
     assert reloaded.uid == uid
     assert reloaded.metadata[Accession.UID_METADATA_KEY] == uid
 

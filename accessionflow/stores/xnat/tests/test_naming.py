@@ -7,7 +7,9 @@ from pathlib import Path
 import pytest
 
 from accessionflow.helpers.metadata import Metadata
+from accessionflow.helpers.run_uid import is_staged_name
 from accessionflow.model.accession import Accession
+from accessionflow.model.tests.staged import staged_dirname
 from accessionflow.stores.xnat.naming import XnatIds, xnat_ids
 from accessionflow.stores.xnat.remotes import XnatLocalSessionListing
 
@@ -48,14 +50,6 @@ def test_listing_ids_come_from_the_saved_labels(tmp_path: Path) -> None:
     )
 
 
-def test_listing_ids_of_a_legacy_session_come_from_its_name(tmp_path: Path) -> None:
-    session_dir = tmp_path / "PROJ.P01.V1"
-    session_dir.mkdir()
-    listing = XnatLocalSessionListing(session_dir)
-    assert listing.labels == {"project": "PROJ", "subject": "P01", "session": "V1"}
-    assert listing.xnat_ids == XnatIds("PROJ", "P01", "V1")
-
-
 def test_listing_of_a_folder_labelled_session_is_refused(tmp_path: Path) -> None:
     session_dir = tmp_path / "SYD.P01_combined"
     session_dir.mkdir()
@@ -64,3 +58,19 @@ def test_listing_of_a_folder_labelled_session_is_refused(tmp_path: Path) -> None
     )
     with pytest.raises(ValueError, match="not XNAT's project"):
         XnatLocalSessionListing(session_dir).project_id
+
+
+@pytest.mark.parametrize(
+    "dirname, session_only",
+    [
+        (staged_dirname(), False),
+        (staged_dirname(suffix="combined"), False),
+        ("MR-SESSION-1", True),  # an existing XNAT session's label
+        ("proj.subj.sess", True),  # no longer an accession's name
+    ],
+)
+def test_upload_tells_accessions_from_session_only_dirs(
+    tmp_path: Path, dirname: str, session_only: bool
+) -> None:
+    """By the shape of the name: an accession is named by the hash of its labels"""
+    assert is_staged_name(dirname) is not session_only

@@ -13,6 +13,7 @@ from fileformats.generic import File
 from accessionflow.api.label_api import neutral_labels_from_levels
 from accessionflow.cli import cli
 from accessionflow.helpers.metadata import Metadata
+from accessionflow.helpers.run_uid import staged_name
 from accessionflow.model.accession import Accession
 from accessionflow.model.acquisition import Acquisition
 from accessionflow.model.resource import Resource
@@ -24,6 +25,8 @@ CLEAN_ENV = {key: None for key in os.environ if key.startswith("ACFLOW_")}
 
 LEVELS = {"site": "SiteID", "subject": "PatientID", "visit": "Visit"}
 LABELS = ("SYD", "P01", "V1")
+# The name the accession _staged makes is staged under
+STAGED = staged_name(dict(zip(("project", "subject", "session"), LABELS)))
 
 
 def _staged(
@@ -184,7 +187,7 @@ def test_interrupted_deposit_is_finished(tmp_path: Path, dest: str) -> None:
 def _change_staged_file(staged: Path) -> None:
     """Change a staged file, and its manifest to match"""
     # The staging directory also holds a __build__ directory
-    resource_dir = staged / ".".join(LABELS) / "1.T1w" / "NIFTI"
+    resource_dir = staged / STAGED / "1.T1w" / "NIFTI"
     (resource_dir / "t1.nii").write_text("new contents")
     manifest_fpath = resource_dir / Resource.MANIFEST_FNAME
     manifest = json.loads(manifest_fpath.read_text())
@@ -272,7 +275,7 @@ def _collated(tmp_path: Path) -> Path:
     """A directory holding the staged accession made a collated, not-yet-labelled one
     again"""
     staged = _staged(tmp_path)
-    accession_dir = staged / ".".join(LABELS)
+    accession_dir = staged / STAGED
     collated = tmp_path / "collated"
     collated.mkdir()
     accession_dir.rename(collated / f"{Accession.PRE_LABEL_PREFIX}1.2.3")
@@ -299,7 +302,9 @@ def test_label_and_store_tree_cli(tmp_path: Path) -> None:
     assert result.exit_code == 0, result.output
     # Labelled project, subject and session from the two levels (N3), and stored in
     # the folders of the levels
-    assert [p.name for p in labelled.iterdir()] == ["SYD.P01.P01"]
+    assert [p.name for p in labelled.iterdir()] == [
+        staged_name({"project": "SYD", "subject": "P01", "session": "P01"})
+    ]
     result = runner.invoke(cli, ["store", "folder", str(labelled), dest], env=CLEAN_ENV)
     assert result.exit_code == 0, result.output
     fs, root = _fs(dest)
@@ -331,7 +336,9 @@ def test_label_folder_levels_are_kept_for_the_store(tmp_path: Path) -> None:
     )
     assert result.exit_code == 0, result.output
     (accession_dir,) = labelled.iterdir()
-    assert accession_dir.name == "SYD.P01-V1.X"
+    assert accession_dir.name == staged_name(
+        {"project": "SYD", "subject": "P01-V1", "session": "X"}
+    )
     accession = Accession.load(accession_dir)
     assert xnat_ids(accession.labels, accession_dir.name) == XnatIds(
         "SYD", "P01-V1", "X"

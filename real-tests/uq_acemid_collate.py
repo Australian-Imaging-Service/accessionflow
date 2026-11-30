@@ -2,8 +2,8 @@
 
 The export in ``<WORK_DIR>/input`` (dermoscopy images, Canfield whole-body analysis and
 DexiData directories, and the dermoscopy metadata table) is collated into labelled
-accessions, ``ACEMID.<SubjectID>.<SubjectID>_<CaptureDate>_combined``, in
-``<WORK_DIR>/collated``. Collate consumes its input, so each run collates a hard-linked
+accessions, labelled ``ACEMID``, ``<SubjectID>`` and ``<SubjectID>_<CaptureDate>`` and
+named ``<hash of the labels>_combined``, in ``<WORK_DIR>/collated``. Collate consumes its input, so each run collates a hard-linked
 copy of the export, ``<WORK_DIR>/inbox``, and the export itself is left as it is.
 
 Set ``UQ_ACEMID_DIR`` to run it on another copy of the export.

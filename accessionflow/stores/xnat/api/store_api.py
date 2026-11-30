@@ -28,6 +28,7 @@ from accessionflow.helpers.remotes import (
     iterate_s3_sessions,
     list_session_dirs,
 )
+from accessionflow.helpers.run_uid import is_staged_name
 from accessionflow.model.accession import Accession
 from accessionflow.model.resource import Resource
 from accessionflow.stores.xnat.arg_types import UploadMethod
@@ -231,7 +232,9 @@ def store(
             sessions = []
             for session_dir in list_session_dirs(input_dir):
                 if dir_older_than(session_dir, wait_period):
-                    if "." in session_dir.name:
+                    # A staged accession is named by the hash of its labels; any
+                    # other directory is named by an existing XNAT session's label
+                    if is_staged_name(session_dir.name):
                         sessions.append(
                             XnatLocalSessionListing(
                                 session_dir, skip_uid_check=skip_uid_check

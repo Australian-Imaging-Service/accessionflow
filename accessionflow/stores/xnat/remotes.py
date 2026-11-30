@@ -1210,7 +1210,7 @@ class XnatSessionListing(SessionListing):
 
 @attrs.define
 class XnatLocalSessionListing(XnatSessionListing, LocalSessionListing):
-    """A local staging directory named 'project.subject.session'"""
+    """A local staging directory of an accession, named by a hash of its labels"""
 
 
 @attrs.define
@@ -1240,7 +1240,8 @@ class XnatSessionOnlyListing(XnatSessionListing, SessionOnlyListing):
 
 @attrs.define
 class XnatS3SessionListing(XnatSessionListing, S3SessionListing):
-    """A staging folder in an S3 bucket named 'project.subject.session'"""
+    """A staging folder of an accession in an S3 bucket, named by a hash of its
+    labels"""
 
 
 @attrs.define

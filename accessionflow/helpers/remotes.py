@@ -27,7 +27,7 @@ from tqdm import tqdm
 from accessionflow.exceptions import (
     SessionIdentityRefused,
 )
-from accessionflow.helpers.run_uid import split_run_uid
+from accessionflow.helpers.run_uid import is_staged_name
 from accessionflow.model.accession import Accession
 from accessionflow.model.resource import Resource
 
@@ -116,33 +116,21 @@ class SessionListing(metaclass=abc.ABCMeta):
         return read_grouping_uid(metadata)
 
     @property
-    def ids(self) -> list[str]:
-        """The labels of the session. A store plugin's listing names them, e.g. as
-        XNAT's project, subject and session IDs. They are read from the labels saved in
-        the session's metadata, if it has them, as the directory name alone can't tell a
-        combined accession's primary label (``<labels>_<primary_label>``) from a label
-        that contains '_'. Otherwise, they are read from the directory name"""
-        if saved := self.saved_labels:
-            return list(saved.values())
-        name, run_uid = split_run_uid(self.name)
-        if run_uid is not None:
-            return name.split(".")
-        if "." in name:
-            ids = name.split(".")
-        else:
-            # For backwards compatibility
-            ids = name.split("-")[:3]
-        return ids
-
-    @property
     def labels(self) -> dict[str, str]:
-        """The labels of the session, keyed by level. They are read from the labels
-        saved in its metadata, if it has them. Otherwise, for a session staged before
-        they were saved, they are the directory name's IDs (`ids`) as XNAT's project,
-        subject and session"""
+        """The labels of the session, keyed by level, read from its saved metadata. Its
+        directory name is only a hash of them
+
+        Raises
+        ------
+        ValueError
+            if it has no labels saved in its metadata
+        """
         if saved := self.saved_labels:
             return saved
-        return dict(zip(Accession.LEGACY_LABEL_LEVELS, self.ids, strict=False))
+        raise ValueError(
+            f"'{self.name}' has no labels saved in its metadata "
+            f"({Accession.LABELS_METADATA_KEY})"
+        )
 
     @property
     def is_session_only(self) -> bool:
@@ -407,7 +395,7 @@ def iterate_s3_sessions(
         maximum number of S3 objects to download concurrently. Defaults to 10,
         matching botocore's default connection-pool size.
     listing_class : type[S3SessionListing], optional
-        the class to list sessions named 'project.subject.session' with, by default
+        the class to list staged accessions (named by a hash of their labels) with, by default
         S3SessionListing. Store plugins pass a subclass that can find the
         session in the store
     session_only_listing_class : type[S3SessionListing], optional
@@ -469,7 +457,7 @@ def iterate_s3_sessions(
             ) >= datetime.timedelta(seconds=wait_period):
                 Listing = (
                     (listing_class or S3SessionListing)
-                    if "." in session_name
+                    if is_staged_name(session_name)
                     else (session_only_listing_class or S3SessionOnlyListing)
                 )
                 yield Listing(

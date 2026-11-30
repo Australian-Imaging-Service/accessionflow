@@ -18,6 +18,7 @@ from accessionflow.api.deidentify_api import (
     load_recipe_files,
 )
 from accessionflow.helpers.metadata import Metadata
+from accessionflow.helpers.run_uid import staged_name
 from accessionflow.model.accession import Accession
 from accessionflow.model.acquisition import Acquisition
 
@@ -26,8 +27,10 @@ SHIPPED_RECIPES_DIR = Path(str(files("accessionflow.assets") / "deid_recipes"))
 PROJECT_ID = "PROJ"
 SUBJECT_ID = "SUBJ"
 VISIT_ID = "SESS"
-SESSION_NAME = f"{PROJECT_ID}.{SUBJECT_ID}.{VISIT_ID}"
-SESSION_LABELS = dict(zip(("project", "subject", "session"), SESSION_NAME.split(".")))
+SESSION_LABELS = {"project": PROJECT_ID, "subject": SUBJECT_ID, "session": VISIT_ID}
+# The name the session is staged under, a hash of its labels
+SESSION_NAME = staged_name(SESSION_LABELS)
+SKELETON_LABELS = {"project": "PROJ", "subject": "SUBJ", "session": "SKEL"}
 
 REID_MDATA = {"PatientName": "John Doe", "DOB": "19800101", "PatientID": "PID001"}
 
@@ -263,6 +266,7 @@ def test_deidentify_reports_a_session_with_no_data_files(
     input_dir, output_dir, recipe_dir, reid_dir = dirs
     empty = input_dir / "PROJ.SUBJ.EMPTY"
     empty.mkdir()
+    # Without saved labels it can't even be loaded
 
     with patch.object(Accession, "deidentify", _mock_deidentify_passthrough):
         errors = deidentify(
@@ -272,7 +276,7 @@ def test_deidentify_reports_a_session_with_no_data_files(
             reid_dir=reid_dir,
         )
 
-    assert any("no data files" in e for e in errors), errors
+    assert any("no labels saved" in e for e in errors), errors
     assert not (output_dir / "PROJ.SUBJ.EMPTY").exists(), (
         "an output was produced for a session that had no input"
     )
@@ -288,10 +292,12 @@ def test_deidentify_skips_a_metadata_only_skeleton_without_reporting_it(
     every interval for every session ever processed.
     """
     input_dir, output_dir, recipe_dir, reid_dir = dirs
-    skeleton = input_dir / "PROJ.SUBJ.SKEL"
+    skeleton = input_dir / staged_name(SKELETON_LABELS)
     (skeleton / "2.scan").mkdir(parents=True)
     # what survives a keep-metadata unlink: the metadata, and no resource dirs
-    (skeleton / "__METADATA__.json").write_text("{}")
+    (skeleton / "__METADATA__.json").write_text(
+        json.dumps({Accession.LABELS_METADATA_KEY: SKELETON_LABELS})
+    )
     (skeleton / "2.scan" / "__METADATA__.json").write_text("{}")
 
     with patch.object(Accession, "deidentify", _mock_deidentify_passthrough):
@@ -302,8 +308,8 @@ def test_deidentify_skips_a_metadata_only_skeleton_without_reporting_it(
             reid_dir=reid_dir,
         )
 
-    assert not any("SKEL" in e for e in errors), errors
-    assert not (output_dir / "PROJ.SUBJ.SKEL").exists()
+    assert not any(skeleton.name in e for e in errors), errors
+    assert not (output_dir / skeleton.name).exists()
 
 
 def test_deidentify_accepts_a_method_that_removes_files(

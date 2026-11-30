@@ -17,7 +17,13 @@ from fileformats.generic import Directory, File
 from accessionflow.helpers.remotes import calculate_checksums
 from accessionflow.model.accession import Accession
 from accessionflow.model.resource import Resource
+from accessionflow.model.tests.staged import (
+    make_staged_dir,
+    staged_dirname,
+)
 from accessionflow.stores.xnat.api import store_api
+
+SESSION_NAME = staged_dirname()
 
 
 def _directory(tmp_path):
@@ -70,7 +76,7 @@ def _upload(
 ):
     """Run upload with real files and a real session, without a server."""
     staging = tmp_path / "staged"
-    (staging / "proj.subj.sess").mkdir(parents=True)
+    make_staged_dir(staging)
     session = Accession(
         uid="uid", labels={"project": "proj", "subject": "subj", "session": "sess"}
     )

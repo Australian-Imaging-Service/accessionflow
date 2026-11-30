@@ -30,6 +30,7 @@ from accessionflow.api.staging import run_build_dir
 from accessionflow.api.tests.collate.collect import checked
 from accessionflow.exceptions import LabelsNotAssignedError
 from accessionflow.helpers.arg_types import IDSpec, MetadataTable, PathMetadataRegex
+from accessionflow.helpers.run_uid import staged_name
 from accessionflow.model.accession import Accession
 
 RUN_UID = "20261124010203_abc123"
@@ -384,6 +385,11 @@ def test_composite_results_pickle(tmp_path: Path) -> None:
 LABEL_FIELDS = {"project": "project", "subject": "sess", "session": "visit"}
 
 
+def _staged(i: int) -> str:
+    """The staged name of session s<i>'s accession"""
+    return staged_name({"project": "P", "subject": f"s{i}", "session": "v1"})
+
+
 def _collect_sessions(
     tmp_path: Path, *sessions: str, extra: dict[str, str] | None = None
 ) -> tuple[ClaimedFiles, list[Accession], Path, Path]:
@@ -446,7 +452,7 @@ def test_move_accessions_one_of_each_case(
     assert "disk full" in failed[0][1]
     assert "LabelsNotAssignedError" in failed[1][1]
     assert "['visit']" in failed[1][1]
-    delivered = output_dir / f"P.s1.v1_{RUN_UID}"
+    delivered = output_dir / f"{_staged(1)}_{RUN_UID}"
     assert sorted(Accession.load(delivered).acquisitions) == ["s1a"]
     assert not (claimed.files_dir / "s1" / "s1a.json").exists()
 
@@ -486,8 +492,7 @@ def test_move_accessions_all(tmp_path: Path) -> None:
     assert failed == []
     assert build_dir.is_dir()  # act creates it
     assert sorted(p.name for p in output_dir.iterdir() if p != build_dir.parent) == [
-        f"P.s1.v1_{RUN_UID}",
-        f"P.s2.v1_{RUN_UID}",
+        *sorted([f"{_staged(1)}_{RUN_UID}", f"{_staged(2)}_{RUN_UID}"]),
     ]
     move.clean_up(RUN_UID)
     assert not build_dir.exists()
@@ -508,7 +513,7 @@ def test_move_accessions_raise_errors(tmp_path: Path) -> None:
                 raise_errors=True,
             )
         ).act(accessions, RUN_UID, claimed)
-    assert (output_dir / f"P.s1.v1_{RUN_UID}").is_dir()
+    assert (output_dir / f"{_staged(1)}_{RUN_UID}").is_dir()
     assert (claimed.files_dir / "s3-novisit" / "s3a.json").exists()
 
 
@@ -520,7 +525,7 @@ def test_move_accessions_warns_once_before_moving(
 
     def record(*args: ty.Any) -> list[Path]:
         calls.append(args)
-        assert not (output_dir / f"P.s1.v1_{RUN_UID}").exists()
+        assert not (output_dir / f"{_staged(1)}_{RUN_UID}").exists()
         return []
 
     monkeypatch.setattr(composites_module, "warn_if_hardlinks_unavailable", record)

@@ -8,8 +8,14 @@ import pytest
 
 from accessionflow.exceptions import UnsupportedModalityError
 from accessionflow.model.accession import Accession
+from accessionflow.model.tests.staged import (
+    make_staged_dir,
+    staged_dirname,
+)
 from accessionflow.stores.xnat.api import store_api
 from accessionflow.stores.xnat.remotes import get_xnat_session, xnat_session_type
+
+SESSION_NAME = staged_dirname()
 
 
 class _XnatClass:
@@ -139,7 +145,7 @@ def test_existing_experiment_ignores_modality():
 
 def test_upload_passes_modality_to_get_xnat_session(tmp_path: Path):
     staging = tmp_path / "staged"
-    (staging / "proj.subj.sess").mkdir(parents=True)
+    make_staged_dir(staging)
     session = _session()
     connection = mock.MagicMock()
     connection.projects = {"proj": SimpleNamespace(experiments={})}

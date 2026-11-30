@@ -7,12 +7,18 @@ import pytest
 from fileformats.core import FileSet
 
 from accessionflow.model.resource import Resource
+from accessionflow.model.tests.staged import (
+    LABELS,
+    staged_dirname,
+)
 from accessionflow.stores.xnat.remotes import (
     XnatS3SessionListing,
     compare_resource_with_xnat,
     get_xnat_checksums,
     get_xnat_resource,
 )
+
+SESSION_NAME = staged_dirname()
 
 RESOURCE_URI = "/data/experiments/E1/resources/DATA"
 CANONICAL_URI = "/data/experiments/E1/resources/97/files/"
@@ -169,6 +175,10 @@ def test_nested_session_resource_completeness_and_repair(tmp_path, missing):
 
     class Listing(XnatS3SessionListing):
         @property
+        def saved_labels(self):  # type: ignore[no-untyped-def]
+            return dict(LABELS)
+
+        @property
         def resource_paths(self):
             return {"DATA"}
 
@@ -176,9 +186,7 @@ def test_nested_session_resource_completeness_and_repair(tmp_path, missing):
         def resource_manifests(self):
             return {"DATA": {"checksums": local.checksums}}
 
-    listing = Listing(
-        name="proj.subj.sess", objects=[], bucket=None, cache_path=tmp_path
-    )
+    listing = Listing(name=SESSION_NAME, objects=[], bucket=None, cache_path=tmp_path)
     assert listing.all_uploaded(connection) is not missing
     expected = (remote, {"nested/b.bin"}) if missing else (None, None)
     assert get_xnat_resource(local, xsession) == expected

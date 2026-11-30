@@ -25,6 +25,7 @@ from accessionflow.api.collate import (
 from accessionflow.api.collate import save as save_module
 from accessionflow.api.staging import prepare_build_dir, remove_build_dir
 from accessionflow.helpers.arg_types import IDSpec, PathMetadataRegex
+from accessionflow.helpers.run_uid import staged_name
 from accessionflow.model.accession import Accession
 
 RUN_UID = "20261124010203_abc123"
@@ -235,7 +236,9 @@ def test_remove_claimed_files_refuses_unclaimed_files(tmp_path: Path) -> None:
 # move_to_target -------------------------------------------------------------------
 
 LABEL_FIELDS = {"project": "project", "subject": "sess", "session": "sess"}
-TARGET_NAME = f"PROJ.s1.s1_{RUN_UID}"
+TARGET_NAME = (
+    f"{staged_name({'project': 'PROJ', 'subject': 's1', 'session': 's1'})}_{RUN_UID}"
+)
 
 
 def _labelled(tmp_path: Path) -> tuple[ClaimedFiles, Accession]:

@@ -67,8 +67,9 @@ INPUT_PATHS are either paths to directories containing the files to collate, or
 glob patterns that select the paths directly. The files collated are moved out of them
 
 OUTPUT_DIR is the staging directory the accessions are delivered to, each in a directory
-named '<project>.<subject>.<session>_<primary-label>', by default with the primary label
-'combined'. Each run delivers the accessions it collated to the run-accessions directory
+named '<name>_<primary-label>', where the name is a hash of its project, subject and
+session (which are saved in its metadata, so the name holds no personal health
+information), by default with the primary label 'combined'. Each run delivers the accessions it collated to the run-accessions directory
 (--runs-dir), and an accession's run accessions are combined into one in OUTPUT_DIR once
 it has had no new data for --wait-period
 """,
@@ -345,7 +346,7 @@ it has had no new data for --wait-period
     envvar="ACFLOW_PRIMARY_LABEL",
     help=(
         "The suffix of the names of the accessions delivered to OUTPUT_DIR, "
-        "'<project>.<subject>.<session>_<primary-label>': letters, digits and '-' "
+        "'<name>_<primary-label>': letters, digits and '-' "
         "(ACFLOW_PRIMARY_LABEL env. var)"
     ),
 )
@@ -356,7 +357,7 @@ it has had no new data for --wait-period
     envvar="ACFLOW_RUNS_DIR",
     help=(
         "The directory each run delivers its run accessions to, "
-        "'<project>.<subject>.<session>_<run-uid>', by default "
+        "'<name>_<run-uid>', by default "
         f"OUTPUT_DIR/{RUNS_NAME_DEFAULT} "
         "(ACFLOW_RUNS_DIR env. var)"
     ),

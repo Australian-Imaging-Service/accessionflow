@@ -12,6 +12,7 @@ from click.testing import CliRunner, Result
 
 from accessionflow.api.collate import combine as combine_module
 from accessionflow.helpers.remotes import list_session_dirs
+from accessionflow.helpers.run_uid import staged_name
 from accessionflow.model.accession import Accession
 from accessionflow.sources.folder.cli import collate_cli
 from accessionflow.sources.folder.cli.collate_cli import collate_cmd
@@ -36,6 +37,11 @@ JSON_ARGS = [
     "{sess}/{name}.json",
     "application/json",
 ]
+# The names the accessions of sessions s1 and s2 are staged under (XNAT_ARGS)
+S1, S2 = (
+    staged_name({"project": "P", "subject": f"s{i}", "session": f"s{i}"})
+    for i in (1, 2)
+)
 XNAT_ARGS = ["--constant-project-id", "P", "--subject", "sess", "--session", "sess"]
 
 
@@ -64,7 +70,7 @@ def test_collate_folder_delivers_labelled_combined_accessions(tmp_path: Path) ->
     out = tmp_path / "out"
     result = _run([str(inbox), str(out), *JSON_ARGS, *XNAT_ARGS, "--raise-errors"])
     assert result.exit_code == 0, result.output
-    assert _names(out) == ["P.s1.s1_combined", "P.s2.s2_combined"]
+    assert _names(out) == sorted([f"{S1}_combined", f"{S2}_combined"])
     # The run accessions were combined, and the files consumed
     assert _names(out / "__runs__") == []
     assert not list(inbox.rglob("*.json"))
@@ -80,7 +86,7 @@ def test_collate_folder_combines_after_the_wait_period(
     assert result.exit_code == 0, result.output
     # The run accession is delivered at once, but not yet combined
     (run_accession,) = _names(out / "__runs__")
-    assert run_accession.startswith("P.s1.s1_")
+    assert run_accession.startswith(f"{S1}_")
     assert _names(out) == []
 
     # More data arrives for the same session in the next run
@@ -98,7 +104,7 @@ def test_collate_folder_combines_after_the_wait_period(
     monkeypatch.setattr(combine_module, "datetime", Later)
     result = _run(args)
     assert result.exit_code == 0, result.output
-    assert _names(out) == ["P.s1.s1_combined"]
+    assert _names(out) == [f"{S1}_combined"]
     assert _names(out / "__runs__") == []
 
 
@@ -149,7 +155,7 @@ def test_collate_folder_ignores_store_options_in_the_environment(
     )
     assert result.exit_code == 0, result.output
     (name,) = _names(out)
-    assert name == "P.s1.s1_combined"
+    assert name == f"{S1}_combined"
     accession = Accession.load(out / name)
     assert accession.labels == {"project": "P", "subject": "s1", "session": "s1"}
 
@@ -179,7 +185,7 @@ def test_collate_folder_warns_that_unlink_source_has_no_effect(
     )
     assert result.exit_code == 0, result.output
     assert "deprecated" in log.warning.call_args.args[0]
-    assert _names(out) == ["P.s1.s1_combined"]
+    assert _names(out) == [f"{S1}_combined"]
     assert not (inbox / "s1" / "a.json").exists()
 
 

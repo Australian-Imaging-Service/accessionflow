@@ -7,8 +7,14 @@ from fileformats.testing import MyFormat
 from accessionflow.api.annotate_api import annotate
 from accessionflow.helpers.arg_types import IDSpec
 from accessionflow.helpers.fields import Fields
+from accessionflow.helpers.run_uid import staged_name
 from accessionflow.model.accession import Accession
 from accessionflow.model.acquisition import Acquisition
+
+# The name an accession labelled PROJECT/SUBJECT/SESSION is staged under
+STAGED_NAME = staged_name(
+    {"project": "PROJECT", "subject": "SUBJECT", "session": "SESSION"}
+)
 
 
 def _staged_session(input_dir: Path) -> tuple[Accession, Path]:
@@ -51,7 +57,7 @@ def test_fields_writes_fields_file(tmp_path: Path) -> None:
     )
 
     assert errors == []
-    session_dir = output_dir / "PROJECT.SUBJECT.SESSION"
+    session_dir = output_dir / STAGED_NAME
     assert (session_dir / Fields.FNAME).exists()
     assert dict(Accession.load(session_dir).fields) == {"preserved_field": "preserved"}
 
@@ -70,7 +76,7 @@ def test_fields_preserves_resources_and_metadata(tmp_path: Path) -> None:
 
     assert errors == []
     assert source_dir.exists(), "field extraction removed its input without being asked"
-    out = Accession.load(output_dir / "PROJECT.SUBJECT.SESSION")
+    out = Accession.load(output_dir / STAGED_NAME)
     scan = out.acquisitions["1"]
     assert scan.type == "CT"
     assert set(scan.resources) == {"SOURCE"}
@@ -101,7 +107,7 @@ def test_fields_preserves_existing_fields(tmp_path: Path) -> None:
     )
 
     assert errors == []
-    out = Accession.load(output_dir / "PROJECT.SUBJECT.SESSION")
+    out = Accession.load(output_dir / STAGED_NAME)
     assert dict(out.fields) == {
         "existing_field": "from-upstream",
         "preserved_field": "preserved",
@@ -124,7 +130,7 @@ def test_fields_skips_unresolvable_mapping(tmp_path: Path) -> None:
     )
 
     assert errors == []
-    out = Accession.load(output_dir / "PROJECT.SUBJECT.SESSION")
+    out = Accession.load(output_dir / STAGED_NAME)
     assert dict(out.fields) == {"preserved_field": "preserved"}
 
 
@@ -145,7 +151,7 @@ def test_fields_does_not_finalize_output_when_extraction_fails(
 
     assert len(errors) == 1
     assert "extraction failed" in errors[0]
-    assert not (output_dir / "PROJECT.SUBJECT.SESSION").exists()
+    assert not (output_dir / STAGED_NAME).exists()
     assert source_dir.exists()
 
 
@@ -182,7 +188,7 @@ def test_package_keeps_fields(tmp_path: Path) -> None:
         output_resources={"COPY": (MyFormat, {})},
     )
     assert errors == []
-    out = Accession.load(tmp_path / "output" / "PROJECT.SUBJECT.SESSION")
+    out = Accession.load(tmp_path / "output" / STAGED_NAME)
     assert dict(out.fields) == {"site": "SYDNEY"}
 
 
@@ -197,7 +203,7 @@ def test_deidentify_keeps_fields(tmp_path: Path) -> None:
         recipe_dir=SHIPPED_RECIPES_DIR,
     )
     assert errors == []
-    out = Accession.load(tmp_path / "output" / "PROJECT.SUBJECT.SESSION")
+    out = Accession.load(tmp_path / "output" / STAGED_NAME)
     assert dict(out.fields) == {"site": "SYDNEY"}
 
 
@@ -221,7 +227,7 @@ def test_label_keeps_fields(tmp_path: Path) -> None:
         label_fields={"project": "P", "subject": "S", "session": "E"},
     )
     assert errors == []
-    out = Accession.load(tmp_path / "output" / "PROJECT.SUBJECT.SESSION")
+    out = Accession.load(tmp_path / "output" / STAGED_NAME)
     assert dict(out.fields) == {"site": "SYDNEY"}
 
 
@@ -240,6 +246,6 @@ def test_attach_keeps_fields(tmp_path: Path) -> None:
         identity_pattern=r".*/(?P<id>\d+)_(?P<type>[A-Z]+)_(?P<resource>[A-Z]+)\.txt",
     )
     assert errors == []
-    out = Accession.load(tmp_path / "output" / "PROJECT.SUBJECT.SESSION")
+    out = Accession.load(tmp_path / "output" / STAGED_NAME)
     assert "EXTRA" in out.acquisitions["5"].resources
     assert dict(out.fields) == {"site": "SYDNEY"}

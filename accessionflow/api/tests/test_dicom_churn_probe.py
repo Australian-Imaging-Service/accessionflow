@@ -21,11 +21,13 @@ from medimages4tests.dummy.dicom.pet.wholebody.siemens.biograph_vision.vr20b imp
 )
 
 from accessionflow.api.deidentify_api import deidentify
+from accessionflow.helpers.run_uid import staged_name
 from accessionflow.model.accession import Accession
 from accessionflow.model.acquisition import Acquisition
 
 SHIPPED = Path(str(files("accessionflow.assets") / "deid_recipes"))
-NAME = "PROJ.SUBJ.SESS"
+# The name the accession is staged under, a hash of its labels
+NAME = staged_name({"project": "PROJ", "subject": "SUBJ", "session": "SESS"})
 
 
 @pytest.fixture(scope="module")

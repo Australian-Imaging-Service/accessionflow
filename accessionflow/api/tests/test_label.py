@@ -21,6 +21,7 @@ from accessionflow.api.tests.collate.collect import stage_unlabelled
 from accessionflow.helpers.arg_types import IDSpec
 from accessionflow.helpers.metadata import Metadata
 from accessionflow.helpers.remotes import list_session_dirs
+from accessionflow.helpers.run_uid import staged_name
 from accessionflow.model.accession import Accession
 from accessionflow.model.acquisition import Acquisition
 from accessionflow.model.resource import Resource
@@ -210,7 +211,8 @@ def test_label_repairs_a_resource_left_without_a_manifest(tmp_path: Path) -> Non
         )
 
     assert label_pass() == []
-    resource_dir = output_dir / "PROJ.SUBJ.SESS" / "1.T" / "RES"
+    staged = staged_name({"project": "PROJ", "subject": "SUBJ", "session": "SESS"})
+    resource_dir = output_dir / staged / "1.T" / "RES"
     manifest = resource_dir / Resource.MANIFEST_FNAME
     tmp_manifest = resource_dir / (Resource.MANIFEST_FNAME + ".tmp")
     # What the dead pass leaves: data files and the temporary manifest only
@@ -221,7 +223,7 @@ def test_label_repairs_a_resource_left_without_a_manifest(tmp_path: Path) -> Non
 
     assert manifest.exists()
     assert not tmp_manifest.exists()
-    labelled = Accession.load(output_dir / "PROJ.SUBJ.SESS")
+    labelled = Accession.load(output_dir / staged)
     expected = Resource(name="RES", fileset=File(src)).checksums
     assert labelled.acquisitions["1"].resources["RES"].checksums == expected
     assert label_pass() == []
@@ -482,7 +484,9 @@ def test_label_end_to_end_resolves_ids_from_collated_metadata(
     assert len(session_dirs) == 1
     # PatientID = "Session Label", AccessionNumber = "987654321" in the dummy data
     # (spaces are escaped to underscores in resolved IDs)
-    assert session_dirs[0].name == "PROJECT_ID.Session_Label.987654321"
+    assert session_dirs[0].name == staged_name(
+        {"project": "PROJECT_ID", "subject": "Session_Label", "session": "987654321"}
+    )
 
     # The scan description ('SeriesDescription') has now been resolved, so the scan
     # directory should no longer have a trailing dot. Unlike project/subject/session
@@ -615,10 +619,10 @@ def test_label_end_to_end_unresolvable_project_field_goes_to_invalid_dir(
     assert list(output_dir.iterdir()) == [output_dir / INVALID_DIRNAME]
     session_dirs = list((output_dir / INVALID_DIRNAME).iterdir())
     assert len(session_dirs) == 1
-    project_id = session_dirs[0].name.split(".")[0]
-    assert project_id.startswith("INVALID_MISSING_")
-
     reloaded = Accession.load(session_dirs[0])
+    assert reloaded.labels["project"].startswith("INVALID_MISSING_")
+    # The name is a hash of the labels, placeholder and all
+    assert session_dirs[0].name == staged_name(reloaded.labels)
     assert reloaded.invalid_ids
 
 
@@ -668,7 +672,9 @@ def test_label_with_store_levels(dicom_dir: Path, tmp_path: Path) -> None:
     )
     assert errors == []
     (session_dir,) = output_dir.iterdir()
-    assert session_dir.name == "PROJECT_ID.Session_Label-987654321.R1"
+    assert session_dir.name == staged_name(
+        {"project": "PROJECT_ID", "subject": "Session_Label-987654321", "session": "R1"}
+    )
     reloaded = Accession.load(session_dir)
     assert reloaded.labels == {
         "project": "PROJECT_ID",

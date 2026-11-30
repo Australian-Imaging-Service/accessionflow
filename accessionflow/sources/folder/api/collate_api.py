@@ -82,7 +82,7 @@ def collate(
        metadata (`ApplyFilesetMetadata`) and groups them into accessions
        (`BuildAccessions`).
     5. Labels each accession, builds it in ``<output_dir>/__build__/<run_uid>/`` and
-       moves it to ``<output_dir>/<labels>_<run_uid>/`` (`MoveAccessions`).
+       moves it to ``<output_dir>/<name>_<run_uid>/``, the name a hash of its labels (`MoveAccessions`).
     6. Moves the files that weren't delivered (unrecognised, ignored, or of an
        accession that failed) to ``<unprocessed_dir>/<run_uid>/`` (`FinishClaim`).
 

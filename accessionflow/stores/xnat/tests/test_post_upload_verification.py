@@ -14,10 +14,16 @@ from unittest.mock import patch
 
 import pytest
 
+from accessionflow.helpers.run_uid import staged_name
 from accessionflow.stores.xnat.remotes import (
     compare_resource_with_xnat,
     get_xnat_resource,
     log_name_only_comparison,
+)
+
+# The name an accession labelled PROJECT/SUBJECT/SESSION is staged under
+STAGED_NAME = staged_name(
+    {"project": "PROJECT", "subject": "SUBJECT", "session": "SESSION"}
 )
 
 CALCULATED = {
@@ -121,12 +127,12 @@ def test_a_name_only_comparison_is_logged_at_debug(
     assert not comparison.comparable
 
     with caplog.at_level(logging.DEBUG, logger="accessionflow"):
-        log_name_only_comparison(comparison, "1:DICOM", "PROJECT.SUBJECT.SESSION")
+        log_name_only_comparison(comparison, "1:DICOM", STAGED_NAME)
 
     warnings = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
     assert warnings == []
     assert "compared by file name only" in caplog.text
-    assert "1:DICOM" in caplog.text and "PROJECT.SUBJECT.SESSION" in caplog.text
+    assert "1:DICOM" in caplog.text and STAGED_NAME in caplog.text
 
 
 def test_a_comparison_with_digests_logs_no_warning(
@@ -136,7 +142,7 @@ def test_a_comparison_with_digests_logs_no_warning(
     assert comparison.comparable
 
     with caplog.at_level(logging.DEBUG, logger="accessionflow"):
-        log_name_only_comparison(comparison, "1:DICOM", "PROJECT.SUBJECT.SESSION")
+        log_name_only_comparison(comparison, "1:DICOM", STAGED_NAME)
 
     assert not [r for r in caplog.records if r.levelno == logging.WARNING]
 

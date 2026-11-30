@@ -207,7 +207,7 @@ def move_to_target(
     ) = None,
 ) -> Path:
     """Delivers one labelled accession to the target directory, as
-    ``<labels>_<run_uid>`` (`Accession.staging_dirname`): saves it into the build
+    ``<name>_<run_uid>`` (`Accession.staging_dirname`): saves it into the build
     directory (`save_to_build_dir`), moves it into place (`move_into_place`), and
     deletes its claimed files (`remove_claimed_files`). With `assign_labels`, the unit
     of work a flow maps over the accessions.

@@ -5,14 +5,19 @@ reach `resource_errors`, so the success branch was taken and the session logged
 "Successfully uploaded all files" while holding a fraction of its data.
 """
 
+from accessionflow.model.tests.staged import (
+    staged_dirname,
+)
 from accessionflow.stores.xnat.api.store_api import session_upload_verdict
+
+SESSION_NAME = staged_dirname()
 
 
 def test_clean_session_returns_none() -> None:
     """Nothing wrong means nothing to report, and the caller logs success."""
     assert (
         session_upload_verdict(
-            session_name="proj.subj.sess",
+            session_name=SESSION_NAME,
             num_attempted=5,
             failed_paths=[],
             incomplete_paths=[],
@@ -28,7 +33,7 @@ def test_incomplete_alone_is_not_a_clean_session() -> None:
     so `failed_paths` was empty, and the session claimed success anyway.
     """
     msg = session_upload_verdict(
-        session_name="proj.subj.sess",
+        session_name=SESSION_NAME,
         num_attempted=0,
         failed_paths=[],
         incomplete_paths=["proj:subj:sess:2-t1:DICOM"],
@@ -42,7 +47,7 @@ def test_incomplete_alone_is_not_a_clean_session() -> None:
 def test_failures_alone_are_reported() -> None:
     """The pre-existing behaviour is preserved."""
     msg = session_upload_verdict(
-        session_name="proj.subj.sess",
+        session_name=SESSION_NAME,
         num_attempted=3,
         failed_paths=["proj:subj:sess:1-loc:DICOM"],
         incomplete_paths=[],
@@ -55,7 +60,7 @@ def test_failures_alone_are_reported() -> None:
 def test_both_are_reported_together() -> None:
     """Neither category masks the other."""
     msg = session_upload_verdict(
-        session_name="proj.subj.sess",
+        session_name=SESSION_NAME,
         num_attempted=4,
         failed_paths=["proj:subj:sess:1-loc:DICOM"],
         incomplete_paths=["proj:subj:sess:2-t1:DICOM", "proj:subj:sess:3-t2:DICOM"],

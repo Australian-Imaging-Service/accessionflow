@@ -280,6 +280,20 @@ contract, so each entry says "CLI unchanged".
 
 ### Changed
 
+- 2026-11-30, Phase 1, Store-neutral labels, N5: a staged accession is named by a hash
+  of its labels, `<name>[_<suffix>]`: the first 16 hex characters of the SHA-256 of
+  `<project>.<subject>.<session>`, so its subject and session, often personal health
+  information, are in no directory name or log line. The accessions of one session
+  share the name, so the combiner groups them as before, and refuses a group whose
+  labels differ (a hash collision). The labels are read from the saved metadata only.
+  Log and error messages name an accession by its hashed name, as do the paths of its
+  acquisitions and resources (`Accession.path`). `upload` / `store xnat` tells a
+  staged accession from a session-only directory (one named by an existing XNAT
+  session's label) by the name's shape, not by a '.' in it. CLI unchanged. Tests:
+  `helpers/tests/test_run_uid.py`, `model/tests/test_labels.py`, the collision test
+  in `api/tests/collate/test_combine.py`, the session-only test in
+  `stores/xnat/tests/test_naming.py`, and the many tests that now build staged
+  directories with `model/tests/staged.py`. PR: pending.
 - 2026-11-30, Phase 1, Store-neutral labels, N4: the model has fixed levels.
   `Accession.label` labels with project, subject and session only, and refuses other
   levels; an accession labelled with other levels by an earlier version still loads.
@@ -775,6 +789,9 @@ contract, so each entry says "CLI unchanged".
 
 ### Removed
 
+- 2026-11-30, Phase 1, Store-neutral labels, N5: `split_name_suffix`,
+  `Accession._labels_from_dirname`, `Accession.LEGACY_LABEL_LEVELS` and
+  `SessionListing.ids`: a staged name is no longer parsed into labels.
 - 2026-11-30, Phase 1, Store-neutral labels, N4: `Accession.store_type`, its
   `__store_type__` metadata key (`STORE_TYPE_METADATA_KEY`) and the `store_type`
   argument of `Accession.label` and `label`; `Store.labels`, `Store.acquisition`,
@@ -1468,6 +1485,19 @@ left for the next combine.
 
 #### Dated entries
 
+- 2026-11-30, Phase 1, Store-neutral labels, N5:
+  - added, in `accessionflow.helpers.run_uid`: `staged_name(labels) -> str`,
+    `split_staged_name(name) -> (name, suffix | None)`, `is_staged_name(name)`,
+    `STAGED_LEVELS`, `STAGED_NAME_LENGTH` and `STAGED_NAME_RE`
+  - changed: `Accession.name` is `staged_name(labels)`; `Accession.path` is the name
+    (not the labels joined by ':'); `staging_dirname()` always joins a suffix with
+    '_'; `Accession.load` and `from_metadata_yaml` require `__labels__` and a name
+    that is their hash; `SessionListing.labels` raises `ValueError` without saved
+    labels
+  - changed: `list_run_accessions` groups by `split_staged_name`;
+    `combine_accessions` raises `ValueError` for run accessions with different labels
+  - removed: see Removed
+
 - 2026-11-30, Phase 1, Store-neutral labels, N4:
   - added: `Accession.LABEL_LEVELS` (`("project", "subject", "session")`;
     `LEGACY_LABEL_LEVELS` is an alias), `Accession.resolve_labels(label_fields,
@@ -1751,6 +1781,11 @@ left for the next combine.
 
 ### Staging layout
 
+- 2026-11-30, Phase 1, Store-neutral labels, N5: staged accessions are named
+  `<hash>[_<suffix>]` instead of `<project>.<subject>.<session>[_<suffix>]`, and
+  attach's metadata-only files `<hash>.yaml`; their labels must be in their metadata.
+  Accessions staged by an earlier version can't be loaded: drain the queue before
+  upgrading.
 - 2026-11-30, Phase 1, Store-neutral labels, N4: `__store_type__` is no longer written,
   and is ignored when an accession is loaded. No need to drain.
 - 2026-11-30, Phase 1, Store-neutral labels, N3: an accession labelled by

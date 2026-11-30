@@ -12,8 +12,14 @@ from pydicom.uid import ExplicitVRLittleEndian, generate_uid
 import accessionflow.api.package_api as package_api
 from accessionflow.api.package_api import _package_session, package
 from accessionflow.cli.package_cli import package_cmd
+from accessionflow.helpers.run_uid import staged_name
 from accessionflow.model.accession import Accession
 from accessionflow.model.acquisition import Acquisition
+
+# The name an accession labelled PROJECT/SUBJECT/SESSION is staged under
+STAGED_NAME = staged_name(
+    {"project": "PROJECT", "subject": "SUBJECT", "session": "SESSION"}
+)
 
 
 def _dicom(path: Path, sop_class_uid: str, study_uid: str) -> DicomImage:
@@ -184,7 +190,7 @@ def test_package_replaces_one_source_with_multiple_named_outputs(
 
     assert errors == []
     assert source_dir.exists(), "packaging removed its input without being asked"
-    packaged = Accession.load(output_dir / "PROJECT.SUBJECT.SESSION")
+    packaged = Accession.load(output_dir / STAGED_NAME)
     scan = packaged.acquisitions["1"]
     assert set(scan.resources) == {"DICOM", "secondary"}
     assert all(
@@ -219,7 +225,7 @@ def test_package_does_not_finalize_output_when_a_converter_fails(
 
     assert len(errors) == 1
     assert "conversion failed" in errors[0]
-    assert not (output_dir / "PROJECT.SUBJECT.SESSION").exists()
+    assert not (output_dir / STAGED_NAME).exists()
     assert source_dir.exists()
 
 
@@ -239,7 +245,7 @@ def test_package_unlinks_source_only_after_success(tmp_path: Path) -> None:
 
     assert errors == []
     assert not source_dir.exists()
-    assert (output_dir / "PROJECT.SUBJECT.SESSION").exists()
+    assert (output_dir / STAGED_NAME).exists()
 
 
 def test_package_rejects_old_layout_in_existing_output(tmp_path: Path) -> None:
@@ -266,7 +272,7 @@ def test_package_rejects_old_layout_in_existing_output(tmp_path: Path) -> None:
 
     assert len(errors) == 1
     assert "fresh output directory" in errors[0]
-    old_session = Accession.load(output_dir / "PROJECT.SUBJECT.SESSION")
+    old_session = Accession.load(output_dir / STAGED_NAME)
     assert set(old_session.acquisitions["1"].resources) == {"DICOM", "secondary"}
 
 
@@ -292,7 +298,7 @@ def test_package_cli_accepts_multiple_named_outputs(tmp_path: Path) -> None:
     )
 
     assert result.exit_code == 0, result.output
-    packaged = Accession.load(output_dir / "PROJECT.SUBJECT.SESSION")
+    packaged = Accession.load(output_dir / STAGED_NAME)
     assert set(packaged.acquisitions["1"].resources) == {"DICOM", "secondary"}
 
 
@@ -317,7 +323,7 @@ def test_package_passes_a_session_without_source_resources_through(
 
     assert errors == []
     assert not source_dir.exists()
-    out = Accession.load(output_dir / "PROJECT.SUBJECT.SESSION")
+    out = Accession.load(output_dir / STAGED_NAME)
     assert set(out.acquisitions["1"].resources) == {"SOURCE"}
     assert set(out.session_resources) == {"REPORT"}
 
@@ -358,11 +364,11 @@ def test_package_keeps_earlier_scans_when_a_late_scan_arrives(
     )
 
     assert errors == []
-    out = Accession.load(output_dir / "PROJECT.SUBJECT.SESSION")
+    out = Accession.load(output_dir / STAGED_NAME)
     assert sorted(out.acquisitions) == ["1", "2"]
     assert set(out.acquisitions["1"].resources) == {"DICOM"}
     assert set(out.acquisitions["2"].resources) == {"DICOM"}
-    assert not (input_dir / "PROJECT.SUBJECT.SESSION").exists()
+    assert not (input_dir / STAGED_NAME).exists()
 
 
 def test_package_keeps_an_input_that_changed_while_it_was_packaged(
@@ -457,5 +463,5 @@ def test_package_keeps_an_input_with_a_file_its_manifest_does_not_list(
 
     assert errors == []
     assert late.exists(), "input kept"
-    out = Accession.load(output_dir / "PROJECT.SUBJECT.SESSION")
+    out = Accession.load(output_dir / STAGED_NAME)
     assert sorted(out.acquisitions) == ["1"]

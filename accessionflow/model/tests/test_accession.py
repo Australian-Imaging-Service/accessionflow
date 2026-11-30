@@ -38,6 +38,7 @@ from accessionflow.helpers.arg_types import (
     ClashSpec,
 )
 from accessionflow.helpers.metadata import Metadata
+from accessionflow.helpers.run_uid import staged_name
 from accessionflow.model.accession import (
     Accession,
     Acquisition,
@@ -684,14 +685,19 @@ def test_add_resource_clash_spec_remerge_into_existing_setof(tmp_path: Path) -> 
     assert len(merged.fspaths) == 3
 
 
+# The labels a metadata-only YAML file holds, and is named by a hash of
+YAML_LABELS = {"project": "PROJ", "subject": "SUBJ", "session": "VIS"}
+
+
 def test_from_metadata_yaml(tmp_path: Path) -> None:
     metadata = {
         Accession.UID_METADATA_KEY: "12345",
         "PatientName": "FamilyName_GivenName",
         "PatientID": "PID001",
         "StudyDate": "20230101",
+        Accession.LABELS_METADATA_KEY: YAML_LABELS,
     }
-    yaml_path = tmp_path / "PROJ.SUBJ.VIS.yaml"
+    yaml_path = tmp_path / f"{staged_name(YAML_LABELS)}.yaml"
     with open(yaml_path, "w") as f:
         yaml.dump(metadata, f)
 
@@ -709,8 +715,9 @@ def test_attach_files_metadata_only(tmp_path: Path) -> None:
         Accession.UID_METADATA_KEY: "12345",
         "PatientName": "FamilyName_Given_Name",
         "PatientID": "PID001",
+        Accession.LABELS_METADATA_KEY: YAML_LABELS,
     }
-    yaml_path = tmp_path / "PROJ.SUBJ.VIS.yaml"
+    yaml_path = tmp_path / f"{staged_name(YAML_LABELS)}.yaml"
     with open(yaml_path, "w") as f:
         yaml.dump(metadata, f)
 

@@ -42,6 +42,8 @@ from accessionflow.cli import (
 from accessionflow.helpers.arg_types import MimeType  # type: ignore[import-untyped]
 from accessionflow.helpers.metadata import Metadata
 from accessionflow.helpers.remotes import list_session_dirs, upload_file_to_s3
+from accessionflow.helpers.run_uid import staged_name
+from accessionflow.model.accession import Accession
 from accessionflow.model.resource import Resource
 from accessionflow.sources.folder.cli import collate_cmd
 from accessionflow.stores.xnat.arg_types import XnatLogin
@@ -348,7 +350,15 @@ def test_stage_and_upload(
             AccessionNumber = f"987654321{i}"
             session_id = AccessionNumber
             session_ids.append(session_id)
-            session_names.append(f"{project_id}.{PatientID}.{AccessionNumber}")
+            session_names.append(
+                staged_name(
+                    {
+                        "project": project_id,
+                        "subject": PatientID,
+                        "session": AccessionNumber,
+                    }
+                )
+            )
 
             StudyInstanceUID = (
                 f"1.3.12.2.1107.5.1.4.10016.3000002308242209356530000001{i}"
@@ -1001,7 +1011,10 @@ def test_collate_metadata_table_detailed_example(
             if res_dir.is_dir()
         }
 
-    session_dirs = {d.name: d for d in list_session_dirs(sorted_dir)}
+    # The directories are named by a hash of the labels, which are in the metadata
+    session_dirs = {
+        Accession.load(d).labels["subject"]: d for d in list_session_dirs(sorted_dir)
+    }
     assert len(session_dirs) == 2
     subj01_dir = next(d for n, d in session_dirs.items() if "subj-01" in n)
     subj02_dir = next(d for n, d in session_dirs.items() if "subj-02" in n)
@@ -2135,7 +2148,12 @@ def test_deidentify_cli_dicom(
     assert result.exit_code == 0, show_cli_trace(result)
 
     # Collate delivers the combined accession, named with the primary label
-    session_name = f"{PROJECT_ID}.{PATIENT_ID}.{ACCESSION}_combined"
+    session_name = (
+        staged_name(
+            {"project": PROJECT_ID, "subject": PATIENT_ID, "session": ACCESSION}
+        )
+        + "_combined"
+    )
     assert (labelled_dir / session_name).exists(), "Session not labelled"
 
     # 3. Project spec mapping DicomSeries to an empty spec dict
@@ -2363,7 +2381,12 @@ def test_deidentify_cli_dicom_encrypted_reid(
     assert result.exit_code == 0, show_cli_trace(result)
 
     # Collate delivers the combined accession, named with the primary label
-    session_name = f"{PROJECT_ID}.{PATIENT_ID}.{ACCESSION}_combined"
+    session_name = (
+        staged_name(
+            {"project": PROJECT_ID, "subject": PATIENT_ID, "session": ACCESSION}
+        )
+        + "_combined"
+    )
     enc_file = reid_dir / f"{session_name}.json.enc"
     assert enc_file.exists(), f"Encrypted reid file missing: {enc_file}"
     assert not (reid_dir / f"{session_name}.json").exists()

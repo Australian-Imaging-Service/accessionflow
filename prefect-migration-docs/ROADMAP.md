@@ -372,7 +372,7 @@ steps are classes.
 
 ### Store-neutral labels
 
-Status: In progress (2026-11-30): N1 to N4 are done. The next step of Phase 1.
+Status: In progress (2026-11-30): N1 to N5 are done. The next step of Phase 1.
 
 Since the [CLI](#cli) step, collate labels the accessions for a store. `collate folder`
 takes `--store` and every installed store's label options, and the accessions carry the
@@ -489,7 +489,22 @@ staged accession's directory name always matches its saved metadata.
     what each store needs at the store stage.
   - Deidentify selects recipes by the project label, which it does today through the
     first label (`api/deidentify_api.py`).
-- **N5. Staged names are hashes.**
+- **N5. Staged names are hashes.** Done (2026-11-30), recorded in
+  [`CHANGELOG.md`](CHANGELOG.md) (Changed, Removed, Step API and Staging layout).
+  Settled in its review:
+  - **No backward compatibility:** accessions are short-lived and the queue is cleared
+    before migrating, so `Accession.load` accepts only `<hash>[_<suffix>]` names and
+    reads the labels from `__labels__`, which it requires; the name must be the hash
+    of them. `_labels_from_dirname`, `LEGACY_LABEL_LEVELS` and `SessionListing.ids`
+    went.
+  - **The logs:** everything that names an accession uses its hashed name, including
+    `Accession.path` (so acquisition and resource paths too). Messages about objects
+    in a store (the XNAT IDs it creates, the folder path it deposits to) still name
+    them from the labels.
+  - **Session-only uploads:** `upload` tells a staged accession from a session-only
+    directory by the name's shape (`is_staged_name`), not by a '.' in it.
+  - The labels are checked in `combine_accessions` (which loads the run accessions),
+    not in `list_run_accessions`.
   - `Accession.name` and `staging_dirname()` give the hash of the three labels
     (see the model above).
   - `Accession.load` takes the labels from the saved metadata only, so a name is no
@@ -501,8 +516,7 @@ staged accession's directory name always matches its saved metadata.
     and error manifests and `for_each_accession`'s messages.
   - A [`CHANGELOG.md`](CHANGELOG.md) Staging layout entry: names change from
     `<labels>_<suffix>` to `<hash>_<suffix>`. Data staged by an earlier version must
-    be drained before upgrading, unless `Accession.load` keeps reading the old names.
-    That choice is settled in N5's review.
+    be drained before upgrading.
 - **N6. Docs and the staging layout.**
   - The user docs: `docs/source/concepts.rst`, `docs/source/stages/label.rst`,
     `docs/source/sources/folder.rst` and the folder store's page. They explain the
@@ -531,8 +545,8 @@ staged accession's directory name always matches its saved metadata.
   name (empty, `.`, `..`, or holding `/` or `\`); it refuses it, so the store's
   folders always match the labels. Labels made from metadata are already escaped by
   `IDSpec.get_value`, so only a constant label can be refused.
-- **N5:** does any store's own naming (N2) need the hashed name, or only the labels?
-  XNAT and the folder store use the labels.
+- **N5 (settled):** no store's own naming needs the hashed name: XNAT and the folder
+  store name an accession from its labels (`xnat_ids`, `folder_path`).
 
 ## Phase 2: Collate step API hand-off
 
