@@ -121,15 +121,19 @@ def deidentify(
                         f"Session '{session_listing.name}' contains no data "
                         "files and no session metadata, so there is nothing to deidentify"
                     )
-                # Recipes are selected by the accession's top-level label, e.g. the
-                # XNAT project
+                # Recipes are selected by the accession's project label
                 if not session.labels:
                     raise ValueError(
                         f"Session '{session_listing.name}' hasn't been labelled, so its "
                         "deidentification recipes can't be selected"
                     )
-                top_label = next(iter(session.labels.values()))
-                loaded = load_recipe_files(recipe_dir / top_label)
+                if "project" not in session.labels:
+                    raise ValueError(
+                        f"Session '{session_listing.name}' isn't labelled with a "
+                        f"project (its levels are {list(session.labels)}), so its "
+                        "deidentification recipes can't be selected"
+                    )
+                loaded = load_recipe_files(recipe_dir / session.labels["project"])
                 if not loaded:
                     # Falls back to no recipes at all, as formats whose deidentify
                     # implementation doesn't accept a recipe (i.e. ``recipe: None``)

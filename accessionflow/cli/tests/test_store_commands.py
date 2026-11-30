@@ -4,16 +4,17 @@ import os
 from pathlib import Path
 from unittest.mock import MagicMock
 
+import click
 import pytest
 from click.testing import CliRunner
 
-from accessionflow.cli import cli, label_group, make_label_command
-from accessionflow.model.store import (
-    LabelLevel,
-    Store,
-    get_store,
-    store_plugins,
+from accessionflow.cli import cli, label_command, label_group
+from accessionflow.cli.label_options import (
+    LabelOptions,
+    neutral_label_options,
+    neutral_labels,
 )
+from accessionflow.model.store import Store, get_store, store_plugins
 
 CLEAN_ENV = {key: None for key in os.environ if key.startswith("ACFLOW_")}
 
@@ -21,31 +22,12 @@ CLEAN_ENV = {key: None for key in os.environ if key.startswith("ACFLOW_")}
 def test_xnat_plugin_is_found() -> None:
     assert "xnat" in store_plugins()
     xnat = get_store("xnat")
-    assert [level.name for level in xnat.labels] == ["project", "subject", "session"]
-    assert xnat.acquisition is not None and xnat.acquisition.name == "scan"
+    assert (xnat.name, xnat.title, xnat.multiple_resources) == ("xnat", "XNAT", True)
 
 
 def test_get_store_names_the_installed_plugins() -> None:
     with pytest.raises(ValueError, match="installed: .*xnat"):
         get_store("not-a-store")
-
-
-def test_store_needs_a_label_level() -> None:
-    with pytest.raises(ValueError, match="at least one"):
-        Store(name="flat", title="Flat", labels=())
-    # Any number of levels, or levels named when labelling, are fine
-    Store(name="flat", title="Flat", labels=(LabelLevel("dataset"),))
-    Store(name="free", title="Free", labels=None)
-
-
-def test_store_rejects_repeated_label_names() -> None:
-    with pytest.raises(ValueError, match="repeated"):
-        Store(
-            name="dup",
-            title="Dup",
-            labels=(LabelLevel("a"), LabelLevel("b"), LabelLevel("c")),
-            acquisition=LabelLevel("a"),
-        )
 
 
 def test_stages_list_the_plugin_subcommands() -> None:
@@ -98,8 +80,9 @@ def test_label_xnat_maps_scan_to_acquisition(
     assert list(kwargs["label_fields"]) == ["project", "subject", "session"]
     assert kwargs["acquisition_field"] == "ProtocolName"
     assert kwargs["constant_labels"] == {"project": "PROJ"}
-    assert kwargs["store_type"] == "xnat"
+    assert "store_type" not in kwargs
     assert kwargs["single_resource"] is False  # XNAT scans hold several resources
+    assert kwargs["store_levels"] is False
 
 
 def test_label_single_resource_follows_store_config(
@@ -109,13 +92,10 @@ def test_label_single_resource_follows_store_config(
 
     label = MagicMock(return_value=[])
     monkeypatch.setattr(label_cli, "label", label)
-    data_store = Store(
-        name="singleres",
-        title="Single",
-        labels=(LabelLevel("a", "A"), LabelLevel("b", "B"), LabelLevel("c", "C")),
-        multiple_resources=False,
+    data_store = Store(name="singleres", title="Single", multiple_resources=False)
+    label_command(
+        data_store, label_options=neutral_label_options, resolve_labels=neutral_labels
     )
-    make_label_command(data_store)
     try:
         (tmp_path / "in").mkdir()
         result = CliRunner().invoke(
@@ -155,51 +135,52 @@ def test_label_xnat_options_keep_their_env_vars(
     assert kwargs["constant_labels"] == {"project": "PROJ"}
 
 
-def test_label_command_follows_store_config(
+def _dataset_options(command):  # type: ignore[no-untyped-def]
+    """A store plugin's own label options: one, for the project"""
+    return click.option("--dataset", "dataset", default="StudyID", envvar="TEST_DS")(
+        command
+    )
+
+
+def _dataset_labels(dataset: str) -> LabelOptions:
+    return LabelOptions(
+        label_fields={"project": dataset, "subject": "PatientID", "session": "Visit"},
+        acquisition_field=None,
+        constant_labels={},
+    )
+
+
+def test_label_command_takes_the_store_options(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A store with no acquisition label, and a level without a default"""
+    """A store plugin gives its own label options and turns them into the labels"""
     import accessionflow.cli.label_cli as label_cli
 
     label = MagicMock(return_value=[])
     monkeypatch.setattr(label_cli, "label", label)
-    data_store = Store(
-        name="testrepo",
-        title="Test",
-        labels=(
-            LabelLevel("study", default="StudyID"),
-            LabelLevel("participant"),
-            LabelLevel("visit", default="AccessionNumber"),
-        ),
-        envvar_prefix="TESTREPO_",
+    command = label_command(
+        Store(name="testrepo", title="Test"),
+        label_options=_dataset_options,
+        resolve_labels=_dataset_labels,
     )
-    command = make_label_command(data_store)
     try:
         assert label_group.commands["testrepo"] is command
-        options = {opt for param in command.params for opt in param.opts}
-        assert {"--study", "--participant", "--visit", "--constant-study-id"} <= (
-            options
-        )
-        assert "--scan" not in options
+        # After the arguments, before the options that all stores share
+        names = [param.name for param in command.params]
+        assert names[:3] == ["input_dir", "output_dir", "dataset"]
+        assert "include_types" in names[3:]
         (tmp_path / "in").mkdir()
         args = ["label", "testrepo", str(tmp_path / "in"), str(tmp_path / "out")]
-        result = CliRunner().invoke(cli, args, env=CLEAN_ENV)
-        assert result.exit_code == 2  # --participant has no default
-        assert "--participant" in result.output
-        result = CliRunner().invoke(
-            cli, args, env=dict(CLEAN_ENV, TESTREPO_PARTICIPANT="PatientID")
-        )
+        result = CliRunner().invoke(cli, args, env=dict(CLEAN_ENV, TEST_DS="Study"))
         assert result.exit_code == 0, result.output
         kwargs = label.call_args.kwargs
         assert kwargs["label_fields"] == {
-            "study": "StudyID",
-            "participant": "PatientID",
-            "visit": "AccessionNumber",
+            "project": "Study",
+            "subject": "PatientID",
+            "session": "Visit",
         }
         assert kwargs["acquisition_field"] is None
-        assert kwargs["store_type"] == "testrepo"
         assert kwargs["single_resource"] is False
-        # Fixed levels are labels, not a store's own levels to keep
         assert kwargs["store_levels"] is False
     finally:
         del label_group.commands["testrepo"]
@@ -214,32 +195,24 @@ def test_former_command_names_are_gone(old: str) -> None:
 
 
 @pytest.fixture
-def free_store_label(monkeypatch: pytest.MonkeyPatch):
-    """A 'label' subcommand for a store whose levels are named when labelling"""
+def folder_label(monkeypatch: pytest.MonkeyPatch):
+    """'label folder', whose levels are named when labelling, with 'label' mocked"""
     import accessionflow.cli.label_cli as label_cli
 
     label = MagicMock(return_value=[])
     monkeypatch.setattr(label_cli, "label", label)
-    data_store = Store(
-        name="freestore",
-        title="Free",
-        labels=None,
-        acquisition=LabelLevel("acquisition", default="SeriesDescription"),
-    )
-    make_label_command(data_store)
-    yield label
-    del label_group.commands["freestore"]
+    return label
 
 
 def test_label_levels_named_by_user(
-    tmp_path: Path, free_store_label, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, folder_label, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     import accessionflow.cli.label_cli as label_cli
 
     logger = MagicMock()
     monkeypatch.setattr(label_cli, "logger", logger)
     (tmp_path / "in").mkdir()
-    args = ["label", "freestore", str(tmp_path / "in"), str(tmp_path / "out")]
+    args = ["label", "folder", str(tmp_path / "in"), str(tmp_path / "out")]
     result = CliRunner().invoke(
         cli,
         args
@@ -260,7 +233,7 @@ def test_label_levels_named_by_user(
         env=CLEAN_ENV,
     )
     assert result.exit_code == 0, result.output
-    kwargs = free_store_label.call_args.kwargs
+    kwargs = folder_label.call_args.kwargs
     assert list(kwargs["label_fields"].items()) == [
         ("site", "SiteID"),
         ("subject", "PatientID"),
@@ -268,24 +241,24 @@ def test_label_levels_named_by_user(
     ]
     assert kwargs["constant_labels"] == {"site": "SYD"}
     assert kwargs["acquisition_field"] == "SeriesDescription"
-    assert kwargs["store_type"] == "freestore"
+    assert "store_type" not in kwargs
     # The levels are kept for the store, and the accession labelled project, subject
     # and session from them, which is deprecated
     assert kwargs["store_levels"] is True
     (warning,) = logger.warning.call_args_list
-    assert "'label freestore --level'" in warning.args[0]
+    assert "'label folder --level'" in warning.args[0]
     assert "deprecated" in warning.args[0]
 
 
-def test_label_levels_from_env(tmp_path: Path, free_store_label) -> None:
+def test_label_levels_from_env(tmp_path: Path, folder_label) -> None:
     (tmp_path / "in").mkdir()
     result = CliRunner().invoke(
         cli,
-        ["label", "freestore", str(tmp_path / "in"), str(tmp_path / "out")],
+        ["label", "folder", str(tmp_path / "in"), str(tmp_path / "out")],
         env=dict(CLEAN_ENV, ACFLOW_LEVELS="site SiteID subject PatientID"),
     )
     assert result.exit_code == 0, result.output
-    assert free_store_label.call_args.kwargs["label_fields"] == {
+    assert folder_label.call_args.kwargs["label_fields"] == {
         "site": "SiteID",
         "subject": "PatientID",
     }
@@ -302,14 +275,14 @@ def test_label_levels_from_env(tmp_path: Path, free_store_label) -> None:
     ],
 )
 def test_label_levels_named_by_user_are_checked(
-    tmp_path: Path, free_store_label, extra: list[str], message: str
+    tmp_path: Path, folder_label, extra: list[str], message: str
 ) -> None:
     (tmp_path / "in").mkdir()
     result = CliRunner().invoke(
         cli,
-        ["label", "freestore", str(tmp_path / "in"), str(tmp_path / "out")] + extra,
+        ["label", "folder", str(tmp_path / "in"), str(tmp_path / "out")] + extra,
         env=CLEAN_ENV,
     )
     assert result.exit_code != 0
     assert message in result.output or message in str(result.exception)
-    free_store_label.assert_not_called()
+    folder_label.assert_not_called()

@@ -45,7 +45,6 @@ from accessionflow.helpers.remotes import (
 from accessionflow.model.accession import Accession
 from accessionflow.model.resource import Resource
 
-STORE_TYPE = "folder"
 FIELDS_FNAME = "__FIELDS__.json"
 
 

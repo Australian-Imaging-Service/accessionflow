@@ -107,7 +107,6 @@ def label(
     label_fields: ty.Mapping[str, str],
     acquisition_field: str | None = None,
     constant_labels: ty.Mapping[str, str] | None = None,
-    store_type: str | None = None,
     copy_mode: FileSet.CopyMode = FileSet.CopyMode.hardlink_or_copy,
     unlink_source: str | None = None,
     raise_errors: bool = False,
@@ -125,9 +124,9 @@ def label(
         Path to the staging directory where the sorted sessions will be saved. This should be a local path.
     label_fields: Mapping[str, str]
         The metadata field (or a format string over several fields) to extract each
-        label from, keyed by the name of its level in the data store, in order from the
-        top level, e.g. ``{"project": "StudyComments", "subject": "PatientID",
-        "session": "AccessionNumber"}`` for XNAT
+        label from, keyed by project, subject and session, e.g. ``{"project":
+        "StudyComments", "subject": "PatientID", "session": "AccessionNumber"}``. With
+        `store_levels`, keyed by the store's own levels instead, in order from the top
     acquisition_field: str | None
         Field name to use for extracting a description for each acquisition (e.g. the
         XNAT scan type). Acquisitions for which the field can't be resolved are left
@@ -136,9 +135,6 @@ def label(
         Labels to use for all sessions instead of extracting them from the metadata,
         keyed by level name, e.g. ``{"project": "MYPROJECT"}``. Useful for instruments
         that deposit in a single project.
-    store_type: str | None
-        The name of the data store the labels are for (e.g. 'xnat'), recorded with the
-        session so it isn't deposited in a different kind of store
     copy_mode: FileSet.CopyMode
         The copy mode to use when saving the sessions. This determines whether files are copied, moved or symlinked when
         saving the sessions to the staging directory.
@@ -250,17 +246,22 @@ def label(
                     f"several: {several}. Select one with the include option"
                 )
 
-            missing_ids = session.label(
-                label_fields=label_fields,
-                acquisition_field=acquisition_field,
-                constant_labels=constant_labels,
-                store_type=store_type,
-            )
             if store_levels:
-                session.metadata[Accession.STORE_LEVELS_METADATA_KEY] = dict(
-                    session.labels
+                # The store's own levels are kept for its naming step, and the
+                # session is labelled project/subject/session from them
+                missing_ids: dict[str, str] = {}
+                levels = session.resolve_labels(
+                    label_fields, constant_labels, missing_ids
                 )
-                session.labels = neutral_labels_from_levels(session.labels)
+                session.metadata[Accession.STORE_LEVELS_METADATA_KEY] = levels
+                session.labels = neutral_labels_from_levels(levels)
+                session.describe_acquisitions(acquisition_field)
+            else:
+                missing_ids = session.label(
+                    label_fields=label_fields,
+                    acquisition_field=acquisition_field,
+                    constant_labels=constant_labels,
+                )
 
             if missing_ids:
                 if session.uid in already_invalid:

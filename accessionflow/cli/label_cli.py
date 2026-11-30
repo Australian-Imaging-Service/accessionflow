@@ -11,7 +11,7 @@ from accessionflow.helpers.logging import logger, set_logger_handling
 from accessionflow.model.store import Store
 
 from .base import data_store_group
-from .label_options import resolve_label_options, store_label_options
+from .label_options import LabelOptions
 
 label_group = data_store_group(
     name="label",
@@ -29,15 +29,16 @@ LEVELS_DEPRECATION = (
     "folders from them"
 )
 
-LABEL_HELP = """Labels accessions for {title} data stores with their {levels} labels,
-extracted from accession metadata, after they have been collated into
-{acquisitions}/resources
+LABEL_HELP = """Labels accessions with a project, subject and session, extracted from
+accession metadata, after they have been collated into acquisitions/resources. Every
+accession is labelled this way, whatever store it is going to, and 'store {store}'
+names it in {title} from these labels
 
 INPUT_DIR is the path to the directory containing the collated-but-not-yet-labelled
 accessions (the output of the 'collate' command)
 
 OUTPUT_DIR is the directory that the labelled accessions will be written to, each in a
-directory named '{dirname}'
+directory named '<project>.<subject>.<session>'
 
 {deprecation}If a label can't be resolved from an accession's metadata, it is given a unique
 'INVALID_MISSING_<FIELD>_<random>' placeholder instead of being dropped, and the whole
@@ -46,36 +47,41 @@ alongside normally-labelled ones, so it can be found and manually
 reviewed/reprocessed rather than silently lost.
 """
 
+_ENVVAR_PREFIX = "ACFLOW_"
 
-def make_label_command(data_store: Store) -> click.Command:
-    """Make the 'label <store>' subcommand from the store's configuration
-    and register it with the 'label' group.
 
-    If the store has fixed label levels, the command has an option for each of them,
-    e.g. '--project', '--subject' and '--session' for XNAT. Otherwise, the levels are
-    named, in order from the top, with a repeatable '--level NAME FIELD' option. The
-    command also has an option for the store's name for an acquisition, e.g. '--scan'.
-    Each option is settable by an environment variable named after it, e.g.
-    'ACFLOW_PROJECT'.
+def label_command(
+    data_store: Store,
+    *,
+    label_options: ty.Callable[[ty.Callable[..., ty.Any]], ty.Callable[..., ty.Any]],
+    resolve_labels: ty.Callable[..., LabelOptions],
+    store_levels: bool = False,
+) -> click.Command:
+    """Make a store's 'label <store>' subcommand and register it with the 'label'
+    group. The store gives its label options; the arguments and the other options are
+    shared by every store
 
     Parameters
     ----------
     data_store : Store
         the configuration of the store
+    label_options : Callable
+        a decorator adding the store's label options to a command, e.g.
+        `accessionflow.cli.label_options.neutral_label_options`
+    resolve_labels : Callable[..., LabelOptions]
+        turns the values of the label options, given as keyword arguments named after
+        their parameters, into the labelling arguments, e.g.
+        `accessionflow.cli.label_options.neutral_labels`
+    store_levels : bool, optional
+        whether the options give the store's own levels, which are deprecated: the
+        accession is labelled project/subject/session from them, and they are kept in
+        its metadata for the store's naming step (see `label`)
 
     Returns
     -------
     click.Command
         the 'label <store>' subcommand
     """
-    prefix = data_store.envvar_prefix
-    fixed_levels = data_store.labels
-    acquisition = data_store.acquisition
-    label_options = store_label_options(data_store)
-    # A store without fixed levels names them with '--level', which is deprecated: the
-    # accession is labelled project/subject/session from them, and they are kept in
-    # its metadata for the store's naming step
-    store_levels = fixed_levels is None
 
     def label_cmd(
         input_dir: Path,
@@ -100,7 +106,7 @@ def make_label_command(data_store: Store) -> click.Command:
             additional_loggers=additional_loggers,
         )
 
-        labels = resolve_label_options(data_store, label_options, label_values)
+        labels = resolve_labels(**label_values)
         if store_levels:
             logger.warning(LEVELS_DEPRECATION.format(store=data_store.name))
 
@@ -114,7 +120,6 @@ def make_label_command(data_store: Store) -> click.Command:
                 label_fields=labels.label_fields,
                 acquisition_field=labels.acquisition_field,
                 constant_labels=labels.constant_labels,
-                store_type=data_store.name,
                 unlink_source=unlink_source,
                 raise_errors=raise_errors,
                 copy_mode=copy_mode,
@@ -136,32 +141,29 @@ def make_label_command(data_store: Store) -> click.Command:
             )
             time.sleep(sleep_time)
 
-    if fixed_levels is not None:
-        level_names = [level.name for level in fixed_levels]
-        levels_desc = "/".join(level_names)
-        dirname = ".".join(f"<{n}>" for n in level_names)
-        deprecation = ""
-    else:
-        levels_desc = "user-defined (--level)"
-        dirname = "<project>.<subject>.<session>"
-        deprecation = (
-            "DEPRECATED: " + LEVELS_DEPRECATION.format(store=data_store.name) + "\n\n"
-        )
+    deprecation = (
+        "DEPRECATED: " + LEVELS_DEPRECATION.format(store=data_store.name) + "\n\n"
+        if store_levels
+        else ""
+    )
+    # The store's options are added first, then moved after the arguments, before the
+    # options that all stores share
+    with_options = label_options(label_cmd)
+    n_store_options = len(getattr(with_options, "__click_params__", []))
     command = _common_label_options(
-        prefix,
+        _ENVVAR_PREFIX,
         click.command(
             name=data_store.name,
             help=LABEL_HELP.format(
+                store=data_store.name,
                 title=data_store.title,
-                levels=levels_desc,
-                acquisitions=f"{acquisition.name}s" if acquisition else "acquisitions",
-                dirname=dirname,
                 deprecation=deprecation,
             ),
         ),
-    )(label_cmd)
-    # After the arguments, before the options that all stores share
-    command.params[2:2] = [opt.option for opt in label_options]
+    )(with_options)
+    store_params = command.params[-n_store_options:] if n_store_options else []
+    del command.params[len(command.params) - n_store_options :]
+    command.params[2:2] = store_params
     label_group.add_command(command)
     return command
 

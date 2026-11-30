@@ -427,12 +427,11 @@ class Accession:
     Parameters
     ----------
     labels: dict[str, str]
-        The labels the accession is deposited under in the data store, keyed by the
-        names of the store's label levels in order from the top, e.g.
-        ``{"project": "P1", "subject": "S1", "session": "V1"}`` for XNAT. Empty until
-        the accession is labelled
-    store_type: str, optional
-        The name of the data store the accession was labelled for, e.g. 'xnat'
+        The labels the accession is staged under: its project, subject and session
+        (`LABEL_LEVELS`), whatever store it is going to, e.g.
+        ``{"project": "P1", "subject": "S1", "session": "V1"}``. Each store names it
+        from them at the store stage. Empty until the accession is labelled. An
+        accession labelled by an earlier version may have other levels
     acquisitions: ty.Dict[str, Acquisition]
         The acquisitions in the accession
     run_uid: ty.Optional[str]
@@ -441,7 +440,6 @@ class Accession:
 
     uid: str
     labels: dict[str, str] = attrs.field(factory=dict, converter=_labels_converter)
-    store_type: str | None = None
     acquisitions: ty.Dict[str, Acquisition] = attrs.field(
         factory=dict,
         converter=acquisitions_converter,
@@ -467,7 +465,6 @@ class Accession:
     # Metadata keys the labels (in level order) and the name of the data store they
     # were assigned for are saved under, so the level names can be recovered on reload
     LABELS_METADATA_KEY = "__labels__"
-    STORE_TYPE_METADATA_KEY = "__store_type__"
     # Metadata key the label values of a store's own levels are saved under, in order,
     # e.g. {"site": "SYD", "subject": "P01", "visit": "V1"} from the deprecated
     # 'label folder --level', for the store's naming step. The accession itself is
@@ -568,7 +565,6 @@ class Accession:
         empty = type(self)(
             uid=self.uid,
             labels=self.labels,
-            store_type=self.store_type,
             run_uid=self.run_uid,
         )
         empty.fields.update(dict(self.fields))
@@ -660,24 +656,98 @@ class Accession:
                     uploaded.add((scan.id, resource_name))
                 yield resource
 
-    def label(
+    def resolve_labels(
         self,
         label_fields: ty.Mapping[str, str],
-        acquisition_field: str | None = None,
         constant_labels: ty.Mapping[str, str] | None = None,
-        store_type: str | None = None,
+        missing_ids: dict[str, str] | None = None,
     ) -> dict[str, str]:
-        """Assigns the labels the accession is deposited under in a data store,
-        extracted from its metadata. Also resolves a description for each acquisition in
-        the accession, if 'acquisition_field' is provided.
+        """The labels of any levels, extracted from the accession's metadata, without
+        assigning them, e.g. the levels of the deprecated 'label folder --level'
 
         Parameters
         ----------
         label_fields : Mapping[str, str]
             the metadata field (or a format string over several fields) to extract each
-            label from, keyed by the name of its level in the data store, in order from
-            the top level, e.g. ``{"project": "StudyComments", "subject": "PatientID",
-            "session": "AccessionNumber"}`` for XNAT
+            label from, keyed by level, in order from the top level
+        constant_labels : Mapping[str, str], optional
+            labels to use as given rather than extract from the metadata, keyed by level
+        missing_ids : dict[str, str], optional
+            if given, a field that can't be resolved gets a unique
+            'INVALID_MISSING_<FIELD>_<random>' placeholder, recorded in it, instead of
+            raising
+
+        Returns
+        -------
+        dict[str, str]
+            the labels, keyed by level, in the order of `label_fields`
+
+        Raises
+        ------
+        ValueError
+            if a constant label isn't one of the levels
+        """
+        constant_labels = dict(constant_labels or {})
+        if unknown := set(constant_labels) - set(label_fields):
+            raise ValueError(
+                f"Constant labels {sorted(unknown)} are not label levels "
+                f"{list(label_fields)}"
+            )
+        return {
+            level: (
+                constant_labels[level]
+                if level in constant_labels
+                else IDSpec(field).get_value(self.metadata, missing_ids=missing_ids)
+            )
+            for level, field in label_fields.items()
+        }
+
+    def describe_acquisitions(self, acquisition_field: str | None) -> None:
+        """Resolves a description for each acquisition from its metadata. An
+        acquisition whose description can't be resolved keeps the one it has, or is
+        described as 'Series_<id>'
+
+        Parameters
+        ----------
+        acquisition_field : str, optional
+            metadata field to extract each description from. If None, nothing is done
+        """
+        if acquisition_field is None:
+            return
+        for scan in self.acquisitions.values():
+            try:
+                description = IDSpec(acquisition_field).get_value(
+                    scan.metadata, escape=False
+                )
+                if not description.strip():
+                    raise AccessionParseError("Empty optional scan description")
+                scan.type = description
+            except AccessionParseError:
+                logger.debug(
+                    "Could not resolve a description for scan '%s' from field "
+                    "'%s', using scan ID instead",
+                    scan.id,
+                    acquisition_field,
+                )
+                scan.type = scan.type or "Series_" + scan.id
+
+    def label(
+        self,
+        label_fields: ty.Mapping[str, str],
+        acquisition_field: str | None = None,
+        constant_labels: ty.Mapping[str, str] | None = None,
+    ) -> dict[str, str]:
+        """Assigns the labels the accession is staged under, its project, subject and
+        session (`LABEL_LEVELS`), extracted from its metadata, whatever store it is
+        going to. Also resolves a description for each acquisition in the accession, if
+        'acquisition_field' is provided.
+
+        Parameters
+        ----------
+        label_fields : Mapping[str, str]
+            the metadata field (or a format string over several fields) to extract each
+            label from, keyed by level, e.g. ``{"project": "StudyComments", "subject":
+            "PatientID", "session": "AccessionNumber"}``
         acquisition_field : str, optional
             metadata field to extract a description for each acquisition from.
             Acquisitions for which the field can't be resolved are left without a
@@ -685,15 +755,18 @@ class Accession:
         constant_labels : Mapping[str, str], optional
             labels to use as given rather than extract from the metadata, keyed by level
             name, e.g. ``{"project": "MYPROJECT"}``
-        store_type : str, optional
-            the name of the data store the labels are for, e.g. 'xnat', recorded so the
-            accession isn't deposited in a different kind of store
 
         Returns
         -------
         dict[str, str]
             the metadata fields that couldn't be resolved, mapped to the placeholder
             labels used instead
+
+        Raises
+        ------
+        ValueError
+            if the levels aren't project, subject and session, or a constant label isn't
+            one of them
 
         Notes
         -----
@@ -702,40 +775,15 @@ class Accession:
         accession can still be saved (see `invalid_ids`) for manual review/reprocessing
         rather than being silently dropped.
         """
-        constant_labels = dict(constant_labels or {})
-        if unknown := set(constant_labels) - set(label_fields):
+        if set(label_fields) != set(self.LABEL_LEVELS):
             raise ValueError(
-                f"Constant labels {sorted(unknown)} are not label levels "
+                f"An accession is labelled with {list(self.LABEL_LEVELS)}, not "
                 f"{list(label_fields)}"
             )
         missing_ids: dict[str, str] = {}
-        self.labels = {
-            level: (
-                constant_labels[level]
-                if level in constant_labels
-                else IDSpec(field).get_value(self.metadata, missing_ids=missing_ids)
-            )
-            for level, field in label_fields.items()
-        }
-        self.store_type = store_type
-
-        if acquisition_field is not None:
-            for scan in self.acquisitions.values():
-                try:
-                    description = IDSpec(acquisition_field).get_value(
-                        scan.metadata, escape=False
-                    )
-                    if not description.strip():
-                        raise AccessionParseError("Empty optional scan description")
-                    scan.type = description
-                except AccessionParseError:
-                    logger.debug(
-                        "Could not resolve a description for scan '%s' from field "
-                        "'%s', using scan ID instead",
-                        scan.id,
-                        acquisition_field,
-                    )
-                    scan.type = scan.type or "Series_" + scan.id
+        labels = self.resolve_labels(label_fields, constant_labels, missing_ids)
+        self.labels = {level: labels[level] for level in self.LABEL_LEVELS}
+        self.describe_acquisitions(acquisition_field)
         return missing_ids
 
     def deidentify(
@@ -1194,7 +1242,6 @@ class Accession:
         session = cls(
             uid=metadata[cls.UID_METADATA_KEY],
             labels=labels,
-            store_type=metadata.get(cls.STORE_TYPE_METADATA_KEY),
         )
         session.metadata = Metadata(metadata, session)
         return session
@@ -1247,7 +1294,6 @@ class Accession:
             session = cls(
                 uid=session_dir.name,
                 labels=labels,
-                store_type=saved_metadata.get(cls.STORE_TYPE_METADATA_KEY),
                 run_uid=run_uid,
             )
         for item in session_dir.iterdir():
@@ -1315,9 +1361,11 @@ class Accession:
             session_dirname += f"{separator}{self.run_uid}"
         return session_dirname
 
-    # The label levels of accessions staged before the levels were named by the data
-    # store, which were always XNAT's
-    LEGACY_LABEL_LEVELS = ("project", "subject", "session")
+    # The levels every accession is labelled with, whatever store it is going to
+    LABEL_LEVELS = ("project", "subject", "session")
+    # The label levels of accessions staged before the levels were saved, which were
+    # always these
+    LEGACY_LABEL_LEVELS = LABEL_LEVELS
 
     @classmethod
     def _labels_from_dirname(
@@ -1507,8 +1555,6 @@ class Accession:
         self.metadata[self.UID_METADATA_KEY] = self.uid
         if self.labels:
             self.metadata[self.LABELS_METADATA_KEY] = dict(self.labels)
-        if self.store_type is not None:
-            self.metadata[self.STORE_TYPE_METADATA_KEY] = self.store_type
         self.metadata.save(session_dir, allowlist=metadata_allowlist)
         if self.fields:
             # 'saved' already holds the fields, from new_empty()

@@ -3,7 +3,7 @@ from .attach_cli import attach_cmd
 from .base import PluginGroup, cli, data_store_group, source_group
 from .collate_cli import collate_group, collate_options
 from .deidentify_cli import deidentify_cmd
-from .label_cli import label_group, make_label_command
+from .label_cli import label_command, label_group
 from .package_cli import package_cmd
 from .store_cli import check_store_group, store_group
 
@@ -16,7 +16,7 @@ __all__ = [
     "collate_options",
     "deidentify_cmd",
     "label_group",
-    "make_label_command",
+    "label_command",
     "package_cmd",
     "data_store_group",
     "source_group",
