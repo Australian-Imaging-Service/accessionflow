@@ -31,6 +31,7 @@ from accessionflow.model.accession import Accession
 from accessionflow.model.resource import Resource
 
 from .arg_types import StoreCredentials
+from .fields import Fields
 from .logging import logger
 from .metadata import Metadata
 
@@ -87,6 +88,27 @@ class SessionListing(metaclass=abc.ABCMeta):
                 manifest = Json(Resource.manifest_fpath(resource_dir))
                 manifests[relpath] = manifest.contents
         return manifests
+
+    def resource_file_sizes(self, resource_path: str) -> dict[str, int]:
+        """The sizes of the staged files of a resource, keyed by their paths in the
+        resource, as its manifest names them. Read from the staging directory. A
+        listing that stages elsewhere overrides this."""
+        resource_dir = self.cache_path / resource_path
+        return {
+            p.relative_to(resource_dir).as_posix(): p.stat().st_size
+            for p in resource_dir.rglob("*")
+            if p.is_file()
+        }
+
+    @property
+    def staged_fields(self) -> dict[str, ty.Any]:
+        try:
+            fields = json.loads((self.cache_path / Fields.FNAME).read_text())
+        except FileNotFoundError:
+            return {}
+        if not isinstance(fields, dict):
+            raise ValueError(f"Malformed {Fields.FNAME} in '{self.name}'")
+        return fields
 
     @property
     def expected_uid(self) -> str | None:
@@ -314,6 +336,30 @@ class S3SessionListing(SessionListing):
                 self.bucket.download_fileobj(obj.key, f)
             manifests[relpath] = Json(manifest_path).contents
         return manifests
+
+    @property
+    def staged_fields(self) -> dict[str, ty.Any]:
+        fields_objects = [obj for parts, obj in self.objects if parts == [Fields.FNAME]]
+        if not fields_objects:
+            return {}
+        if len(fields_objects) != 1:
+            raise ValueError(f"Duplicate {Fields.FNAME} in '{self.name}'")
+
+        with io.BytesIO() as stream:
+            self.bucket.download_fileobj(fields_objects[0].key, stream)
+            fields = json.loads(stream.getvalue())
+
+        if not isinstance(fields, dict):
+            raise ValueError(f"Malformed {Fields.FNAME} in '{self.name}'")
+        return fields
+    def resource_file_sizes(self, resource_path: str) -> dict[str, int]:
+        """The sizes from the bucket listing, so that nothing is downloaded."""
+        parts = resource_path.split("/")
+        return {
+            "/".join(path_parts[len(parts) :]): int(obj.size)
+            for path_parts, obj in self.objects
+            if path_parts[: len(parts)] == parts and len(path_parts) > len(parts)
+        }
 
 
 @attrs.define
