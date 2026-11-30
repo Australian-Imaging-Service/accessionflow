@@ -188,8 +188,8 @@ only written if --reid-dir is given; see that option.
     help=(
         "Comma-separated metadata keys to retain in output sidecars "
         "(ACFLOW_METADATA_ALLOWLIST env. var). Defaults to __uid__. __uid__, "
-        "__labels__ and __store_type__ are always retained, as they are needed to "
-        "identify a session."
+        "__labels__, __store_type__ and __store_levels__ are always retained, as they "
+        "are needed to identify and store a session."
     ),
 )
 @click.option(

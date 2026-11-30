@@ -468,6 +468,11 @@ class Accession:
     # were assigned for are saved under, so the level names can be recovered on reload
     LABELS_METADATA_KEY = "__labels__"
     STORE_TYPE_METADATA_KEY = "__store_type__"
+    # Metadata key the label values of a store's own levels are saved under, in order,
+    # e.g. {"site": "SYD", "subject": "P01", "visit": "V1"} from the deprecated
+    # 'label folder --level', for the store's naming step. The accession itself is
+    # labelled with a project, subject and session
+    STORE_LEVELS_METADATA_KEY = "__store_levels__"
     # Metadata key under which each fileset's resolved fileformats type name (e.g.
     # 'VectraExport', 'Sqlite3Db') is stashed during collation, so it can be
     # referenced from --accession/--acquisition/--resource specs (e.g. '{__datatype__}')

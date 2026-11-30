@@ -19,6 +19,16 @@ label_group = data_store_group(
 accessions that have already been collated into acquisitions/resources""",
 )
 
+LEVELS_DEPRECATION = (
+    "'label {store} --level', '--constant-label' and '--acquisition' are deprecated: "
+    "every accession is labelled with a project, subject and session, whatever store "
+    "it is going to. They are made from the levels: the first level is the project, "
+    "the last the session, and the ones in between, joined by '-', the subject (with "
+    "one level, it is all three; with two, the subject is the session). The levels' "
+    "labels are kept in the accession's metadata, and 'store {store}' builds its "
+    "folders from them"
+)
+
 LABEL_HELP = """Labels accessions for {title} data stores with their {levels} labels,
 extracted from accession metadata, after they have been collated into
 {acquisitions}/resources
@@ -29,7 +39,7 @@ accessions (the output of the 'collate' command)
 OUTPUT_DIR is the directory that the labelled accessions will be written to, each in a
 directory named '{dirname}'
 
-If a label can't be resolved from an accession's metadata, it is given a unique
+{deprecation}If a label can't be resolved from an accession's metadata, it is given a unique
 'INVALID_MISSING_<FIELD>_<random>' placeholder instead of being dropped, and the whole
 accession is saved under an '__invalid__' subdirectory of OUTPUT_DIR instead of
 alongside normally-labelled ones, so it can be found and manually
@@ -62,6 +72,10 @@ def make_label_command(data_store: Store) -> click.Command:
     fixed_levels = data_store.labels
     acquisition = data_store.acquisition
     label_options = store_label_options(data_store)
+    # A store without fixed levels names them with '--level', which is deprecated: the
+    # accession is labelled project/subject/session from them, and they are kept in
+    # its metadata for the store's naming step
+    store_levels = fixed_levels is None
 
     def label_cmd(
         input_dir: Path,
@@ -87,6 +101,8 @@ def make_label_command(data_store: Store) -> click.Command:
         )
 
         labels = resolve_label_options(data_store, label_options, label_values)
+        if store_levels:
+            logger.warning(LEVELS_DEPRECATION.format(store=data_store.name))
 
         # Run the label process in a loop if loop is set to a positive value,
         # otherwise just run it once
@@ -104,6 +120,7 @@ def make_label_command(data_store: Store) -> click.Command:
                 copy_mode=copy_mode,
                 include=[include_type.datatype for include_type in include_types],
                 single_resource=not data_store.multiple_resources,
+                store_levels=store_levels,
             )
             if loop < 0:
                 break
@@ -123,9 +140,13 @@ def make_label_command(data_store: Store) -> click.Command:
         level_names = [level.name for level in fixed_levels]
         levels_desc = "/".join(level_names)
         dirname = ".".join(f"<{n}>" for n in level_names)
+        deprecation = ""
     else:
         levels_desc = "user-defined (--level)"
-        dirname = "<label1>.<label2>..."
+        dirname = "<project>.<subject>.<session>"
+        deprecation = (
+            "DEPRECATED: " + LEVELS_DEPRECATION.format(store=data_store.name) + "\n\n"
+        )
     command = _common_label_options(
         prefix,
         click.command(
@@ -135,6 +156,7 @@ def make_label_command(data_store: Store) -> click.Command:
                 levels=levels_desc,
                 acquisitions=f"{acquisition.name}s" if acquisition else "acquisitions",
                 dirname=dirname,
+                deprecation=deprecation,
             ),
         ),
     )(label_cmd)

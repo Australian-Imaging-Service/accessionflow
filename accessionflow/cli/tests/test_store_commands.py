@@ -199,6 +199,8 @@ def test_label_command_follows_store_config(
         assert kwargs["acquisition_field"] is None
         assert kwargs["store_type"] == "testrepo"
         assert kwargs["single_resource"] is False
+        # Fixed levels are labels, not a store's own levels to keep
+        assert kwargs["store_levels"] is False
     finally:
         del label_group.commands["testrepo"]
 
@@ -229,7 +231,13 @@ def free_store_label(monkeypatch: pytest.MonkeyPatch):
     del label_group.commands["freestore"]
 
 
-def test_label_levels_named_by_user(tmp_path: Path, free_store_label) -> None:
+def test_label_levels_named_by_user(
+    tmp_path: Path, free_store_label, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import accessionflow.cli.label_cli as label_cli
+
+    logger = MagicMock()
+    monkeypatch.setattr(label_cli, "logger", logger)
     (tmp_path / "in").mkdir()
     args = ["label", "freestore", str(tmp_path / "in"), str(tmp_path / "out")]
     result = CliRunner().invoke(
@@ -261,6 +269,12 @@ def test_label_levels_named_by_user(tmp_path: Path, free_store_label) -> None:
     assert kwargs["constant_labels"] == {"site": "SYD"}
     assert kwargs["acquisition_field"] == "SeriesDescription"
     assert kwargs["store_type"] == "freestore"
+    # The levels are kept for the store, and the accession labelled project, subject
+    # and session from them, which is deprecated
+    assert kwargs["store_levels"] is True
+    (warning,) = logger.warning.call_args_list
+    assert "'label freestore --level'" in warning.args[0]
+    assert "deprecated" in warning.args[0]
 
 
 def test_label_levels_from_env(tmp_path: Path, free_store_label) -> None:

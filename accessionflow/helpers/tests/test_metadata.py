@@ -348,3 +348,17 @@ def test_metadata_save_writes_when_content_changes(tmp_path):
 
     assert "Y" in fspath.read_text()
     assert not list(tmp_path.glob("*.tmp")), "the temp file must not be left behind"
+
+
+def test_save_with_an_allowlist_keeps_the_reserved_keys(tmp_path: Path) -> None:
+    """The keys needed to identify and store a session, including the levels the
+    deprecated 'label folder --level' keeps for 'store folder', survive an allowlist,
+    e.g. deidentify's"""
+    reserved = {
+        "__uid__": "1.2.3",
+        "__labels__": {"project": "P", "subject": "S", "session": "V"},
+        "__store_levels__": {"site": "P", "subject": "S", "visit": "V"},
+    }
+    metadata = Metadata({**reserved, "PatientName": "Smith"}, MockObj(), True)
+    metadata.save(tmp_path, allowlist=[])
+    assert dict(Metadata.load(tmp_path, MockObj())) == reserved

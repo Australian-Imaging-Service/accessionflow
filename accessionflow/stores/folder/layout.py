@@ -11,7 +11,9 @@ the store, with a folder per acquisition (named as in the staging directory,
 
 The folders of the labels are the store's naming step (`folder_path`), which 'store'
 and 'check-store' both use first for each accession. For an accession staged by
-collate, they are '<root>/<project>/<subject>/<session>'. A label is used as it is:
+collate, they are '<root>/<project>/<subject>/<session>'. One labelled by the
+deprecated 'label folder --level' keeps the folders of the levels it asked for, which
+are saved in its metadata (`Accession.STORE_LEVELS_METADATA_KEY`). A label is used as it is:
 one that isn't a valid folder name is refused, not escaped. Labels made from metadata
 are already escaped (`IDSpec.get_value`), so only a constant label can be refused.
 
@@ -194,7 +196,12 @@ def accession_dir(accession: Accession, root: str) -> str:
     ValueError
         if a label isn't a valid folder name
     """
-    return "/".join([root, *folder_path(accession.labels, str(accession.name))])
+    # An accession labelled by the deprecated 'label folder --level' keeps the levels it
+    # asked for in its metadata, and is labelled project/subject/session from them
+    levels = accession.metadata.get(Accession.STORE_LEVELS_METADATA_KEY) or (
+        accession.labels
+    )
+    return "/".join([root, *folder_path(levels, str(accession.name))])
 
 
 def md5(path: Path) -> str:

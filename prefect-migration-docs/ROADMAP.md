@@ -372,7 +372,7 @@ steps are classes.
 
 ### Store-neutral labels
 
-Status: In progress (2026-11-28): N1 and N2 are done. The next step of Phase 1.
+Status: In progress (2026-11-30): N1 to N3 are done. The next step of Phase 1.
 
 Since the [CLI](#cli) step, collate labels the accessions for a store. `collate folder`
 takes `--store` and every installed store's label options, and the accessions carry the
@@ -460,7 +460,12 @@ staged accession's directory name always matches its saved metadata.
   - `store` and `check-store` use the step for both stores, so the two always agree.
   - The `store_type` refusals in `stores/xnat/api/store_api.py` and
     `stores/folder/layout.py` go.
-- **N3. `label <store>` becomes store-neutral.**
+- **N3. `label <store>` becomes store-neutral.** Done (2026-11-30), recorded in
+  [`CHANGELOG.md`](CHANGELOG.md) (Deprecated, Changed, Step API and Staging layout).
+  `label(store_levels=True)` saves the *resolved* labels of the levels, not the
+  level specs, in `__store_levels__`, so a missing field still sends the accession to
+  `__invalid__` at label time; `stores/folder/layout.py::accession_dir` builds the
+  folders from them.
   - `label xnat` keeps its options, and labels project, subject and session.
   - `label folder --level NAME FIELD ...`, `--constant-label` and `--acquisition`
     (released in v0.20.5) stay accepted, with a deprecation warning (principle 11).
@@ -504,8 +509,13 @@ staged accession's directory name always matches its saved metadata.
 
 **Open questions**, each settled in the step named:
 
-- **N3:** what project, subject and session does a deprecated
-  `label folder --level ...` give an accession? Recipes are selected by the project,
+- **N3 (settled, (b)):** what project, subject and session does a deprecated
+  `label folder --level ...` give an accession? Its first level is the project, its
+  last the session, and the ones in between, joined by `-`, the subject; with one
+  level it is all three, with two the subject is the session
+  (`api/label_api.py::neutral_labels_from_levels`). So `--level` stays required, the
+  CLI contract is unchanged, and deidentify keeps selecting recipes by the first
+  level. The candidates were: Recipes are selected by the project,
   so this matters to `deidentify`. Two candidates:
   - (a) its own `--project`, `--subject` and `--session` options, added to it, with
     the XNAT defaults

@@ -31,6 +31,17 @@ Labelling
 * ``--acquisition <field>`` — the field each acquisition is described by, which names
   its folder. Defaults to ``SeriesDescription``
 
+.. deprecated:: Phase 1 (store-neutral labels)
+
+   ``label folder --level``, ``--constant-label`` and ``--acquisition`` are
+   deprecated: every accession is labelled with a project, subject and session,
+   whatever store it is going to. ``label folder`` makes them from the levels: the
+   first level is the project, the last the session, and the ones in between, joined
+   by ``-``, the subject (with one level, it is all three; with two, the subject is the
+   session). The levels' labels are kept in the accession's metadata
+   (``__store_levels__``), and ``store folder`` still builds the folders of the levels
+   from them.
+
 See :doc:`/stages/label` for the options every ``label`` subcommand shares.
 
 

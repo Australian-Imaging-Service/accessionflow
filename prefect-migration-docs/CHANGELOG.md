@@ -280,6 +280,17 @@ contract, so each entry says "CLI unchanged".
 
 ### Changed
 
+- 2026-11-30, Phase 1, Store-neutral labels, N3: `label folder` labels each accession
+  with a project, subject and session made from its `--level`s: the first level is the
+  project, the last the session, and the ones in between, joined by `-`, the subject
+  (with one level, it is all three; with two, the subject is the session). The labels
+  of the levels are kept in its metadata, `__store_levels__`, which `store folder` and
+  `check-store folder` build the folders from, so the folder hierarchy is as before.
+  Deidentify still selects recipes by the first level, now the project, and keeps
+  `__store_levels__` through any `--metadata-allowlist`. `label xnat` is unchanged. CLI
+  contract unchanged. Tests: the store-levels tests in `api/tests/test_label.py`,
+  `cli/tests/test_store_commands.py`, `stores/folder/tests/test_folder_store.py` and
+  `helpers/tests/test_metadata.py`. PR: pending.
 - 2026-11-28, Phase 1, Store-neutral labels, N2: each store names an accession with
   one naming step, from its labels, run first for each accession by both `store` and
   `check-store`, so the two always agree. The stores no longer refuse an accession by
@@ -744,6 +755,13 @@ contract, so each entry says "CLI unchanged".
   `BUILD_NAME_DEFAULT` from `accessionflow.api.staging`. The folder and Orthanc
   `collate` commands import `check_loop_options` from `accessionflow.cli.runner`. CLI
   unchanged. PR: pending.
+
+### Deprecated
+
+- 2026-11-30, Phase 1, Store-neutral labels, N3: `label folder --level`,
+  `--constant-label` and `--acquisition`. They are still accepted, unchanged, with a
+  warning each run and in the help: every accession is labelled with a project, subject
+  and session, and `label folder` makes them from the levels (see Changed).
 
 ### Removed
 
@@ -1433,6 +1451,17 @@ left for the next combine.
 
 #### Dated entries
 
+- 2026-11-30, Phase 1, Store-neutral labels, N3:
+  - added: `accessionflow.api.label_api.neutral_labels_from_levels(levels) ->
+    dict[str, str]`, and `NEUTRAL_LEVELS`
+  - added: `label(..., store_levels=False)`. When True, the label fields are a store's
+    own levels: their labels are saved in `Accession.STORE_LEVELS_METADATA_KEY`
+    (`"__store_levels__"`), and the accession is labelled with
+    `neutral_labels_from_levels` of them
+  - changed: `Metadata.RESERVED_KEYS` holds `"__store_levels__"`; the folder store's
+    `accession_dir` builds the folders from it if an accession has it, otherwise from
+    its labels
+
 - 2026-11-28, Phase 1, Store-neutral labels, N2:
   - added: `accessionflow.stores.xnat.naming`: `xnat_ids(labels, name) -> XnatIds`
     (`project`, `subject`, `session`), raising `ValueError` for other levels, and
@@ -1690,6 +1719,12 @@ left for the next combine.
 
 ### Staging layout
 
+- 2026-11-30, Phase 1, Store-neutral labels, N3: an accession labelled by
+  `label folder` is named `<project>.<subject>.<session>` by the rule in Changed. With
+  three levels that is the name it had before; with another number of levels it
+  differs, e.g. `SYD.P01` becomes `SYD.P01.P01`. Its metadata holds
+  `__store_levels__`. Accessions labelled by an earlier version have no
+  `__store_levels__` and are stored as before, from their labels. No need to drain.
 - 2026-11-27, Phase 1, step clean-up: a new collate run reserves its UID by creating
   its directory in the processing area, `<working_dir>/<run_uid>/`, instead of its
   build directory, `<output_dir>/__build__/<run_uid>/`, which is now created when the

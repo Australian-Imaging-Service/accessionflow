@@ -62,6 +62,45 @@ def _acquisitions_with_several_resources(
     return several
 
 
+# The store-neutral levels an accession is labelled with
+NEUTRAL_LEVELS = ("project", "subject", "session")
+
+
+def neutral_labels_from_levels(levels: ty.Mapping[str, str]) -> dict[str, str]:
+    """The project, subject and session of an accession labelled with a store's own
+    levels, e.g. by the deprecated 'label folder --level' (see
+    ``prefect-migration-docs/ROADMAP.md``, Phase 1, Store-neutral labels, N3)
+
+    The first level is the project, so deidentify selects the recipes by it as before,
+    and the last is the session. The levels in between, joined by '-', are the subject.
+    With one level, it is all three; with two, the subject is the session.
+
+    Parameters
+    ----------
+    levels : Mapping[str, str]
+        the label of each level, in order from the top
+
+    Returns
+    -------
+    dict[str, str]
+        the project, subject and session labels
+
+    Raises
+    ------
+    ValueError
+        if there are no levels
+    """
+    values = list(levels.values())
+    if not values:
+        raise ValueError("There are no levels to make the labels from")
+    middle = values[1:-1]
+    return {
+        "project": values[0],
+        "subject": "-".join(middle) if middle else values[-1],
+        "session": values[-1],
+    }
+
+
 def label(
     input_dir: Path,
     output_dir: Path,
@@ -74,6 +113,7 @@ def label(
     raise_errors: bool = False,
     include: ty.Sequence[type[FileSet]] = (),
     single_resource: bool = False,
+    store_levels: bool = False,
 ) -> list[str]:
     """Sorts the input files into sessions and stages them into the staging directory.
 
@@ -119,6 +159,12 @@ def label(
         with an acquisition that would be saved with more than one resource (after
         filtering by `include`) is an error, and is left in place to be reprocessed
         (e.g. with `include` set to select one).
+    store_levels: bool
+        If True, `label_fields` are a store's own levels, e.g. those of the
+        deprecated 'label folder --level'. Their labels are saved in the session's
+        metadata (`Accession.STORE_LEVELS_METADATA_KEY`), for the store's naming step,
+        and the session is labelled with a project, subject and session made from
+        them (`neutral_labels_from_levels`).
 
     Notes
     -----
@@ -210,6 +256,11 @@ def label(
                 constant_labels=constant_labels,
                 store_type=store_type,
             )
+            if store_levels:
+                session.metadata[Accession.STORE_LEVELS_METADATA_KEY] = dict(
+                    session.labels
+                )
+                session.labels = neutral_labels_from_levels(session.labels)
 
             if missing_ids:
                 if session.uid in already_invalid:

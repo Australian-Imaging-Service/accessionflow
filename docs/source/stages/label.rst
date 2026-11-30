@@ -29,7 +29,9 @@ adjusting for each site, since instruments populate different fields:
   to fix the project for everything a command labels
 * :doc:`/stores/folder` has no fixed levels, so you name each one and the field it is
   labelled from with ``--level <name> <field>``, from the top, and can fix any of them
-  with ``--constant-label <name> <value>``
+  with ``--constant-label <name> <value>``. These options are deprecated: the accession
+  is labelled with a project, subject and session made from the levels, and the levels
+  are kept for ``store folder`` (see :ref:`store-folder`)
 
 Labelling also describes each acquisition, from ``SeriesDescription`` for DICOM by
 default. The option is named after what the store calls an acquisition: ``--scan`` for

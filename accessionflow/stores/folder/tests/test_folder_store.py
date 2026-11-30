@@ -17,6 +17,7 @@ from accessionflow.model.acquisition import Acquisition
 from accessionflow.model.resource import Resource
 from accessionflow.stores.folder.api import check_store, store
 from accessionflow.stores.folder.layout import folder_path
+from accessionflow.stores.xnat.naming import XnatIds, xnat_ids
 
 CLEAN_ENV = {key: None for key in os.environ if key.startswith("ACFLOW_")}
 
@@ -263,11 +264,11 @@ def test_invalid_label_is_refused_not_escaped(tmp_path: Path, dest: str) -> None
     assert len(problems) == 1 and "isn't a valid folder name" in problems[0]
 
 
-def test_label_and_store_tree_cli(tmp_path: Path) -> None:
-    """From a collated accession to a folder store on a (non-local) file system, through the CLI"""
+def _collated(tmp_path: Path) -> Path:
+    """A directory holding the staged accession made a collated, not-yet-labelled one
+    again"""
     staged = _staged(tmp_path)
     accession_dir = staged / ".".join(LABELS)
-    # Make it a collated, not-yet-labelled accession again
     collated = tmp_path / "collated"
     collated.mkdir()
     accession_dir.rename(collated / f"{Accession.PRE_LABEL_PREFIX}1.2.3")
@@ -276,7 +277,12 @@ def test_label_and_store_tree_cli(tmp_path: Path) -> None:
     for key in (Accession.LABELS_METADATA_KEY, Accession.STORE_TYPE_METADATA_KEY):
         metadata.pop(key)
     metadata_fpath.write_text(json.dumps(metadata))
+    return collated
 
+
+def test_label_and_store_tree_cli(tmp_path: Path) -> None:
+    """From a collated accession to a folder store on a (non-local) file system, through the CLI"""
+    collated = _collated(tmp_path)
     dest = f"memory://cli-{uuid.uuid4().hex}"
     runner = CliRunner()
     labelled = tmp_path / "labelled"
@@ -287,7 +293,9 @@ def test_label_and_store_tree_cli(tmp_path: Path) -> None:
         env=CLEAN_ENV,
     )
     assert result.exit_code == 0, result.output
-    assert [p.name for p in labelled.iterdir()] == ["SYD.P01"]
+    # Labelled project, subject and session from the two levels (N3), and stored in
+    # the folders of the levels
+    assert [p.name for p in labelled.iterdir()] == ["SYD.P01.P01"]
     result = runner.invoke(cli, ["store", "folder", str(labelled), dest], env=CLEAN_ENV)
     assert result.exit_code == 0, result.output
     fs, root = _fs(dest)
@@ -302,3 +310,30 @@ def test_label_and_store_tree_cli(tmp_path: Path) -> None:
     )
     assert result.exit_code == 1
     fs.rm(root, recursive=True)
+
+
+def test_label_folder_levels_are_kept_for_the_store(tmp_path: Path) -> None:
+    """The deprecated 'label folder --level': four levels are stored in four folders,
+    while the accession is labelled project, subject and session from them, as XNAT's
+    naming step accepts"""
+    collated = _collated(tmp_path)
+    labelled = tmp_path / "labelled"
+    dest = str(tmp_path / "store")
+    runner = CliRunner()
+    levels = ["--level", "site", "SiteID", "--level", "subject", "PatientID"]
+    levels += ["--level", "visit", "Visit", "--level", "run", "Extra"]
+    result = runner.invoke(
+        cli, ["label", "folder", str(collated), str(labelled), *levels], env=CLEAN_ENV
+    )
+    assert result.exit_code == 0, result.output
+    (accession_dir,) = labelled.iterdir()
+    assert accession_dir.name == "SYD.P01-V1.X"
+    accession = Accession.load(accession_dir)
+    assert xnat_ids(accession.labels, accession_dir.name) == XnatIds(
+        "SYD", "P01-V1", "X"
+    )
+    result = runner.invoke(cli, ["store", "folder", str(labelled), dest], env=CLEAN_ENV)
+    assert result.exit_code == 0, result.output
+    fs, root = _fs(dest)
+    assert fs.exists(f"{root}/SYD/P01/V1/X/1.T1w/NIFTI/t1.nii")
+    assert check_store(labelled, dest) == []

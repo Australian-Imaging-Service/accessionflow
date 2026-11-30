@@ -12,7 +12,11 @@ from medimages4tests.dummy.dicom.pet.wholebody.siemens.biograph_vision.vr20b imp
     get_image as get_pet_image,  # type: ignore[import-untyped]
 )
 
-from accessionflow.api.label_api import INVALID_DIRNAME, label
+from accessionflow.api.label_api import (
+    INVALID_DIRNAME,
+    label,
+    neutral_labels_from_levels,
+)
 from accessionflow.api.tests.collate.collect import stage_unlabelled
 from accessionflow.helpers.arg_types import IDSpec
 from accessionflow.helpers.metadata import Metadata
@@ -617,6 +621,90 @@ def test_label_end_to_end_unresolvable_project_field_goes_to_invalid_dir(
 
     reloaded = Accession.load(session_dirs[0])
     assert reloaded.invalid_ids
+
+
+@pytest.mark.parametrize(
+    "levels, expected",
+    [
+        (["S"], ("S", "S", "S")),
+        (["S", "V"], ("S", "V", "V")),
+        (["S", "P", "V"], ("S", "P", "V")),
+        (["S", "P", "V", "R"], ("S", "P-V", "R")),
+    ],
+)
+def test_neutral_labels_from_levels(
+    levels: list[str], expected: tuple[str, str, str]
+) -> None:
+    named = {f"level{i}": label for i, label in enumerate(levels)}
+    assert neutral_labels_from_levels(named) == dict(
+        zip(("project", "subject", "session"), expected, strict=True)
+    )
+
+
+def test_neutral_labels_from_no_levels() -> None:
+    with pytest.raises(ValueError, match="no levels"):
+        neutral_labels_from_levels({})
+
+
+def test_label_with_store_levels(dicom_dir: Path, tmp_path: Path) -> None:
+    """The deprecated 'label folder --level': the levels are kept in the metadata, and
+    the accession is labelled project, subject and session from them"""
+    collated_dir = tmp_path / "collated"
+    collated_dir.mkdir()
+    _stage_unlabelled(dicom_dir, collated_dir, tmp_path)
+    output_dir = tmp_path / "labelled"
+    output_dir.mkdir()
+
+    errors = label(
+        input_dir=collated_dir,
+        output_dir=output_dir,
+        label_fields={
+            "site": PROJECT_FIELD,
+            "subject": SUBJECT_FIELD,
+            "visit": ACCESSION_UID_FIELD,
+            "run": "Unused",
+        },
+        constant_labels={"run": "R1"},
+        store_levels=True,
+    )
+    assert errors == []
+    (session_dir,) = output_dir.iterdir()
+    assert session_dir.name == "PROJECT_ID.Session_Label-987654321.R1"
+    reloaded = Accession.load(session_dir)
+    assert reloaded.labels == {
+        "project": "PROJECT_ID",
+        "subject": "Session_Label-987654321",
+        "session": "R1",
+    }
+    assert list(reloaded.metadata[Accession.STORE_LEVELS_METADATA_KEY].items()) == [
+        ("site", "PROJECT_ID"),
+        ("subject", "Session_Label"),
+        ("visit", "987654321"),
+        ("run", "R1"),
+    ]
+
+
+def test_label_with_store_levels_missing_a_field(
+    dicom_dir: Path, tmp_path: Path
+) -> None:
+    collated_dir = tmp_path / "collated"
+    collated_dir.mkdir()
+    _stage_unlabelled(dicom_dir, collated_dir, tmp_path)
+    output_dir = tmp_path / "labelled"
+    output_dir.mkdir()
+
+    errors = label(
+        input_dir=collated_dir,
+        output_dir=output_dir,
+        label_fields={"site": "NoSuchField", "subject": SUBJECT_FIELD},
+        store_levels=True,
+    )
+    assert len(errors) == 1 and "NoSuchField" in errors[0]
+    (session_dir,) = (output_dir / INVALID_DIRNAME).iterdir()
+    reloaded = Accession.load(session_dir)
+    assert reloaded.invalid_ids
+    levels = reloaded.metadata[Accession.STORE_LEVELS_METADATA_KEY]
+    assert levels["site"].startswith("INVALID_MISSING_")
 
 
 def test_label_skips_duplicate_invalid_sessions(
