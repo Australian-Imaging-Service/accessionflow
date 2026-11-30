@@ -110,7 +110,6 @@ def test_label_calls_load_label_save_for_each_session(
         },
         acquisition_field=None,
         constant_labels=None,
-        store_type=None,
     )
     # save() is handed the BUILD directory, not the output directory: a session
     # that does not exist yet is built under __build__ and renamed into place, so

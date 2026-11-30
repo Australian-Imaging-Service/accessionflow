@@ -51,8 +51,9 @@ contains acquisitions, each of which contains one or more resources, e.g. the or
 DICOM files and a derived NIfTI conversion (see :ref:`concepts-model`).
 
 .. autoclass:: accessionflow.model.accession.Accession
-    :members: uid, labels, store_type, name, acquisitions, session_resources, run_uid,
-        metadata, fields, label, deidentify, attach_files, save, load
+    :members: uid, labels, name, acquisitions, session_resources, run_uid,
+        metadata, fields, label, resolve_labels, describe_acquisitions, deidentify,
+        attach_files, save, load
 
 .. autoclass:: accessionflow.model.acquisition.Acquisition
     :members: id, type, resources, attached, metadata, save, load
@@ -69,5 +70,3 @@ Plugin configuration
 .. autoclass:: accessionflow.model.source.Source
 
 .. autoclass:: accessionflow.model.store.Store
-
-.. autoclass:: accessionflow.model.store.LabelLevel

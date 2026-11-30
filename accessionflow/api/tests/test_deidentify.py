@@ -1326,7 +1326,7 @@ def test_allowlist_never_removes_reserved_metadata(tmp_path: Path):
     metadata = Metadata(
         {
             "__uid__": "uid",
-            "__store_type__": "xnat",
+            "__store_levels__": {"site": "SYD"},
             "PatientName": "Source name",
             "Modality": "MR",
         },
@@ -1338,6 +1338,6 @@ def test_allowlist_never_removes_reserved_metadata(tmp_path: Path):
 
     assert json.loads((tmp_path / Metadata.FNAME).read_text()) == {
         "__uid__": "uid",
-        "__store_type__": "xnat",
+        "__store_levels__": {"site": "SYD"},
         "Modality": "MR",
     }

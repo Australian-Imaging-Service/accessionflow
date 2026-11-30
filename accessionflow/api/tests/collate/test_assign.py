@@ -34,7 +34,6 @@ def test_assign_labels(tmp_path: Path) -> None:
     assert result is accession
     assert accession.labels == {"project": "PROJ", "subject": "P01", "session": "V1"}
     assert accession.name == "PROJ.P01.V1"
-    assert accession.store_type is None  # store-neutral
     assert accession.acquisitions["scan"].type == "T1w"
 
 
@@ -78,11 +77,12 @@ def test_constant_labels_match_the_saved_metadata(tmp_path: Path) -> None:
         {"sess": "s1", "name": "scan", "StudyComments": "from the files"}
     )
     fields, constants = constant_label_fields(
-        {"project": "StudyComments", "subject": "sess"}, {"project": "PROJ"}
+        {"project": "StudyComments", "subject": "sess", "session": "name"},
+        {"project": "PROJ"},
     )
     apply_constant_fields([fileset], constants)
     (accession,) = group_into_accessions([fileset], [IDSpec("sess")], [IDSpec("name")])
     assign_labels(accession, fields)
-    assert accession.name == "PROJ.s1"
+    assert accession.name == "PROJ.s1.scan"
     assert accession.metadata["project"] == "PROJ"
     assert accession.metadata["StudyComments"] == "from the files"

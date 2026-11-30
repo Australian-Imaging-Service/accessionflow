@@ -90,13 +90,13 @@ Store plugins
 
 A store plugin
 
-* defines ``STORE``, an :class:`accessionflow.model.store.Store` that names the store's
-  label levels (e.g. XNAT's project, subject and session) and their default metadata
-  fields, or leaves them to be named when labelling (``labels=None``, as the folder store
-  does), and what the store calls an acquisition (e.g. XNAT's scan)
-* registers ``label <name>`` by calling
-  ``accessionflow.cli.make_label_command(STORE)``, which builds the subcommand from the
-  store's label levels
+* defines ``STORE``, an :class:`accessionflow.model.store.Store` with the store's name,
+  its title for help text, and whether an acquisition can hold several resources
+* registers ``label <name>`` by calling ``accessionflow.cli.label_command(STORE,
+  label_options=..., resolve_labels=...)``. Every accession is labelled with a project,
+  subject and session, whatever store it is going to, so a store normally passes the
+  store-neutral options, ``accessionflow.cli.label_options.neutral_label_options`` and
+  ``neutral_labels``, as ``label xnat`` does
 * registers ``store <name>`` and ``check-store <name>`` with
   ``@accessionflow.cli.store_group.command(name=...)`` and
   ``@accessionflow.cli.check_store_group.command(name=...)``

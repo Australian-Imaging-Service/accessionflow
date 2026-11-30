@@ -219,7 +219,6 @@ def test_label_keeps_fields(tmp_path: Path) -> None:
         input_dir=tmp_path / "input",
         output_dir=tmp_path / "output",
         label_fields={"project": "P", "subject": "S", "session": "E"},
-        store_type="xnat",
     )
     assert errors == []
     out = Accession.load(tmp_path / "output" / "PROJECT.SUBJECT.SESSION")

@@ -151,7 +151,6 @@ def test_collate_folder_ignores_store_options_in_the_environment(
     (name,) = _names(out)
     assert name == "P.s1.s1_combined"
     accession = Accession.load(out / name)
-    assert accession.store_type is None
     assert accession.labels == {"project": "P", "subject": "s1", "session": "s1"}
 
 

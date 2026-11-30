@@ -372,7 +372,7 @@ steps are classes.
 
 ### Store-neutral labels
 
-Status: In progress (2026-11-30): N1 to N3 are done. The next step of Phase 1.
+Status: In progress (2026-11-30): N1 to N4 are done. The next step of Phase 1.
 
 Since the [CLI](#cli) step, collate labels the accessions for a store. `collate folder`
 takes `--store` and every installed store's label options, and the accessions carry the
@@ -473,7 +473,13 @@ staged accession's directory name always matches its saved metadata.
     and N2's folder step builds the hierarchy from them and the accession's metadata.
   - For the project, subject and session `label folder` gives, see the open questions
     below.
-- **N4. The model has fixed levels.**
+- **N4. The model has fixed levels.** Done (2026-11-30), recorded in
+  [`CHANGELOG.md`](CHANGELOG.md) (Changed, Removed, Step API and Staging layout).
+  `Accession.label` refuses other levels; `Accession.resolve_labels` resolves any
+  levels without assigning them, for `label folder`. An accession saved with other
+  levels by an earlier version still loads. Each label command is built with
+  `cli/label_cli.py::label_command(STORE, label_options=, resolve_labels=)`. The
+  deidentify change is unverified until [Phase 7](#phase-7-deidentify).
   - `Accession.labels` holds exactly project, subject and session, and
     `Accession.label` checks this.
   - `store_type` and the writing of `__store_type__` go. An accession saved by an
@@ -502,9 +508,9 @@ staged accession's directory name always matches its saved metadata.
     `docs/source/sources/folder.rst` and the folder store's page. They explain the
     hashed name, and how to find an accession by its labels. A small helper or CLI
     command that prints the name of given labels is an option.
-  - A [`CHANGELOG.md`](CHANGELOG.md) Staging layout entry: `__store_type__` is no
-    longer written, and accessions labelled by an earlier `label folder` with levels
-    other than project, subject and session must be stored before upgrading.
+  - A [`CHANGELOG.md`](CHANGELOG.md) Staging layout entry: accessions labelled by an
+    earlier `label folder` with levels other than project, subject and session must be
+    stored before upgrading. (`__store_type__` was dropped in N4.)
   - `MIGRATING.md` is updated in Phase 10.
 
 **Open questions**, each settled in the step named:
@@ -651,6 +657,11 @@ since 2026-11-26. In `cli/tests/test_cli.py`, the Phase 1 CLI step changed them
 without running them: `collate folder` now labels (they give it `LABEL_ID_ARGS`), and
 they look for the `<labels>_combined` directories and reid files that collate's
 combined accessions give. Check those names first if they fail.
+
+Phase 1's Store-neutral labels step N4 changed deidentify without running its tests:
+recipes are selected by the accession's `project` label (not its first label), an
+accession without one is refused, and `__store_levels__` replaced `__store_type__` in
+`test_allowlist_never_removes_reserved_metadata`. Verify these first.
 
 ## Phase 8: Package
 

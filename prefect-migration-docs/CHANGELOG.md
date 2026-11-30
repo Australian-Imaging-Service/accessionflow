@@ -280,6 +280,16 @@ contract, so each entry says "CLI unchanged".
 
 ### Changed
 
+- 2026-11-30, Phase 1, Store-neutral labels, N4: the model has fixed levels.
+  `Accession.label` labels with project, subject and session only, and refuses other
+  levels; an accession labelled with other levels by an earlier version still loads.
+  Deidentify selects recipes by the accession's `project` label, not its first label,
+  and refuses an accession without one (unverified until Phase 7: deidentify tests are
+  left out of every run until then). The label commands are built from options each
+  store declares (`label_command`), not from the store's configuration. CLI contract
+  unchanged. Tests: `model/tests/test_labels.py`,
+  `cli/tests/test_store_commands.py`, and the updated store, label and collate tests.
+  PR: pending.
 - 2026-11-30, Phase 1, Store-neutral labels, N3: `label folder` labels each accession
   with a project, subject and session made from its `--level`s: the first level is the
   project, the last the session, and the ones in between, joined by `-`, the subject
@@ -765,6 +775,13 @@ contract, so each entry says "CLI unchanged".
 
 ### Removed
 
+- 2026-11-30, Phase 1, Store-neutral labels, N4: `Accession.store_type`, its
+  `__store_type__` metadata key (`STORE_TYPE_METADATA_KEY`) and the `store_type`
+  argument of `Accession.label` and `label`; `Store.labels`, `Store.acquisition`,
+  `Store.envvar_prefix` and `LabelLevel` (`model/store.py`); `make_label_command`;
+  `store_label_options`, `resolve_label_options` and `StoreLabelOption`
+  (`cli/label_options.py`); and the folder store's `STORE_TYPE`. `check_level_names`
+  moved to `stores/folder/cli/label_cli.py`, its only user.
 - 2026-11-27, Phase 1, Store-neutral labels, N1: `collate folder`'s `--store`,
   `--level`, `--constant-label` and `--folder-acquisition`, added by the CLI step and
   never released, with the per-store generation and refusal of options in
@@ -1451,6 +1468,21 @@ left for the next combine.
 
 #### Dated entries
 
+- 2026-11-30, Phase 1, Store-neutral labels, N4:
+  - added: `Accession.LABEL_LEVELS` (`("project", "subject", "session")`;
+    `LEGACY_LABEL_LEVELS` is an alias), `Accession.resolve_labels(label_fields,
+    constant_labels=None, missing_ids=None) -> dict[str, str]` and
+    `Accession.describe_acquisitions(acquisition_field)`
+  - added: `accessionflow.cli.label_command(data_store, *, label_options,
+    resolve_labels, store_levels=False)`, replacing `make_label_command`; and, in
+    `stores/folder/cli/label_cli.py`, `folder_level_options`, `folder_levels` and
+    `check_level_names(level_names)`
+  - changed: `Accession.label(label_fields, acquisition_field=None,
+    constant_labels=None)` raises `ValueError` unless the levels are project, subject
+    and session; `Store(name, title, multiple_resources=True)`;
+    `Metadata.RESERVED_KEYS` drops `"__store_type__"`
+  - removed: see Removed
+
 - 2026-11-30, Phase 1, Store-neutral labels, N3:
   - added: `accessionflow.api.label_api.neutral_labels_from_levels(levels) ->
     dict[str, str]`, and `NEUTRAL_LEVELS`
@@ -1719,6 +1751,8 @@ left for the next combine.
 
 ### Staging layout
 
+- 2026-11-30, Phase 1, Store-neutral labels, N4: `__store_type__` is no longer written,
+  and is ignored when an accession is loaded. No need to drain.
 - 2026-11-30, Phase 1, Store-neutral labels, N3: an accession labelled by
   `label folder` is named `<project>.<subject>.<session>` by the rule in Changed. With
   three levels that is the name it had before; with another number of levels it

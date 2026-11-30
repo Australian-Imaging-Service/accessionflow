@@ -10,6 +10,7 @@ from click.testing import CliRunner
 from fileformats.core import FileSet
 from fileformats.generic import File
 
+from accessionflow.api.label_api import neutral_labels_from_levels
 from accessionflow.cli import cli
 from accessionflow.helpers.metadata import Metadata
 from accessionflow.model.accession import Accession
@@ -28,11 +29,13 @@ LABELS = ("SYD", "P01", "V1")
 def _staged(
     tmp_path: Path,
     levels: dict[str, str] = LEVELS,
-    store_type: str = "folder",
     constant_labels: dict[str, str] | None = None,
 ) -> Path:
     """A staging directory holding one labelled accession, with two acquisitions (one
-    with two resources), a session resource and fields"""
+    with two resources), a session resource and fields. Labelled as 'label xnat' does
+    for project/subject/session levels, otherwise as the deprecated
+    'label folder --level' does: the levels are kept in its metadata, and it is labelled
+    project/subject/session from them"""
     src = tmp_path / "src"
     src.mkdir()
     files = {}
@@ -66,10 +69,12 @@ def _staged(
     }.items():
         accession.metadata[key] = value
     accession.fields["scanner"] = "Prisma"
-    assert (
-        accession.label(levels, constant_labels=constant_labels, store_type=store_type)
-        == {}
-    )
+    if set(levels) == set(Accession.LABEL_LEVELS):
+        assert accession.label(levels, constant_labels=constant_labels) == {}
+    else:
+        store_levels = accession.resolve_labels(levels, constant_labels)
+        accession.metadata[Accession.STORE_LEVELS_METADATA_KEY] = store_levels
+        accession.labels = neutral_labels_from_levels(store_levels)
     staged = tmp_path / "staged"
     accession.save(staged, copy_mode=FileSet.CopyMode.copy)
     return staged
@@ -231,7 +236,6 @@ def test_accession_labelled_for_xnat_is_stored(tmp_path: Path, dest: str) -> Non
     staged = _staged(
         tmp_path,
         {"project": "SiteID", "subject": "PatientID", "session": "Visit"},
-        store_type="xnat",
     )
     assert store(staged, dest) == []
     fs, root = _fs(dest)
@@ -274,7 +278,7 @@ def _collated(tmp_path: Path) -> Path:
     accession_dir.rename(collated / f"{Accession.PRE_LABEL_PREFIX}1.2.3")
     metadata_fpath = collated / f"{Accession.PRE_LABEL_PREFIX}1.2.3" / Metadata.FNAME
     metadata = json.loads(metadata_fpath.read_text())
-    for key in (Accession.LABELS_METADATA_KEY, Accession.STORE_TYPE_METADATA_KEY):
+    for key in (Accession.LABELS_METADATA_KEY, Accession.STORE_LEVELS_METADATA_KEY):
         metadata.pop(key)
     metadata_fpath.write_text(json.dumps(metadata))
     return collated
