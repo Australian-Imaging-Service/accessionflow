@@ -89,13 +89,15 @@ def store(
     ):
         try:
             accession = load_labelled(listing, require_manifest)
+            # The naming step, first: the accession's folder in the store
+            store_dir = accession_dir(accession, root)
             changed = 0
-            for resource in staged_resources(accession, listing.cache_path, root):
+            for resource in staged_resources(accession, listing.cache_path, store_dir):
                 if _deposit_resource(fs, resource, overwrite):
                     changed += 1
             if accession.fields:
                 fields = json.dumps(dict(accession.fields), default=str, indent=4)
-                fields_path = f"{accession_dir(accession, root)}/{FIELDS_FNAME}"
+                fields_path = f"{store_dir}/{FIELDS_FNAME}"
                 try:
                     unchanged = fs.cat_file(fields_path).decode() == fields
                 except FileNotFoundError:
@@ -108,7 +110,7 @@ def store(
                     "Deposited %d resource(s) of '%s' in '%s'",
                     changed,
                     listing.name,
-                    accession_dir(accession, root),
+                    store_dir,
                 )
             else:
                 logger.info("'%s' is already in the store", listing.name)

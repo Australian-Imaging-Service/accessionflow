@@ -101,8 +101,11 @@ A store plugin
   ``@accessionflow.cli.store_group.command(name=...)`` and
   ``@accessionflow.cli.check_store_group.command(name=...)``
 
-``store`` should refuse an accession that was labelled for a different kind of store,
-which is recorded in its ``store_type`` (see :ref:`concepts-labels`).
+``store`` and ``check-store`` should name an accession in the store with one naming
+step, from its labels, and run it first for each accession, so the two agree. The step
+refuses an accession whose labels the store can't use, rather than refusing it by the
+store it was labelled for (e.g. ``accessionflow.stores.xnat.naming.xnat_ids`` and
+``accessionflow.stores.folder.layout.folder_path``).
 
 
 Checking a plugin is found

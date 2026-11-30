@@ -34,6 +34,7 @@ from accessionflow.model.accession import Accession
 from accessionflow.model.acquisition import Acquisition
 from accessionflow.model.resource import Resource
 
+from .naming import XnatIds, xnat_ids
 from .scan_types import (
     SNAPSHOTS_RESOURCE_LABEL,
     group_by_modality,
@@ -300,6 +301,7 @@ def get_xnat_session(
     modality: str | None = None,
     date_field: str | None = None,
     skip_uid_check: bool = False,
+    ids: XnatIds | None = None,
 ) -> ty.Any:
     """Get the XNAT session object for the given session
 
@@ -319,6 +321,9 @@ def get_xnat_session(
     date_field : str, optional
         Session metadata field to use as the date when creating a new XNAT
         session. Existing sessions are returned unchanged.
+    ids : XnatIds, optional
+        the session's IDs on XNAT, from the naming step (`xnat_ids`). By default,
+        named from the session's labels
 
     Returns
     -------
@@ -326,10 +331,12 @@ def get_xnat_session(
         the XNAT session object
     """
     xclasses = xproject.xnat_session.classes
+    if ids is None:
+        ids = xnat_ids(session.labels, str(session.name))
 
     grouping_uid = read_grouping_uid(session.metadata)
     try:
-        xsession = xproject.experiments[session.labels["session"]]
+        xsession = xproject.experiments[ids.session]
     except KeyError:
         session_date = (
             _session_date_from_metadata(session, date_field)
@@ -387,11 +394,9 @@ def get_xnat_session(
                         f"{session.name} ({', '.join(session.modalities)}), and no "
                         "'xnat:otherDicomSessionData' type to fall back to"
                     ) from None
-        xsubject = xclasses.SubjectData(
-            label=session.labels["subject"], parent=xproject
-        )
+        xsubject = xclasses.SubjectData(label=ids.subject, parent=xproject)
         session_kwargs: dict[str, ty.Any] = {
-            "label": session.labels["session"],
+            "label": ids.session,
             "parent": xsubject,
         }
         if session_date is not None:
@@ -405,7 +410,7 @@ def get_xnat_session(
                 xsession.uri,
                 grouping_uid,
                 xproject.id,
-                session.labels["subject"],
+                ids.subject,
             )
     else:
         _assert_session_identity(
@@ -413,7 +418,7 @@ def get_xnat_session(
             xsession.uri,
             None if skip_uid_check else grouping_uid,
             xproject.id,
-            session.labels["subject"],
+            ids.subject,
             adopt=True,
         )
     return xsession
@@ -1002,17 +1007,23 @@ class XnatSessionListing(SessionListing):
     """
 
     @property
+    def xnat_ids(self) -> XnatIds:
+        """The session's IDs on XNAT, from its labels, by the naming step that
+        'upload' uses too (`xnat_ids`)"""
+        return xnat_ids(self.labels, self.name)
+
+    @property
     def project_id(self) -> str:
-        return self.ids[0]
+        return self.xnat_ids.project
 
     @property
     def subject_id(self) -> str:
-        return self.ids[1]
+        return self.xnat_ids.subject
 
     @property
     def session_id(self) -> str:
         # A session-only listing is named by its session label alone
-        return self.name if self.is_session_only else self.ids[2]
+        return self.name if self.is_session_only else self.xnat_ids.session
 
     def find_xnat_session(self, connection: xnat.XNATSession) -> ty.Any:
         """Resolve this listing to the XNAT session it belongs to, or None.

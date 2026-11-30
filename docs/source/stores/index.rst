@@ -26,10 +26,12 @@ Two stores are included:
     An `XNAT <https://www.xnat.org/>`_ instance, with its fixed hierarchy of projects,
     subjects and sessions, each session holding scans and resources.
 
-An accession is labelled for one kind of store (see :ref:`concepts-labels`), so the
-``label``, ``store`` and ``check-store`` subcommands used for an accession must all be
-for the same store. To deposit the same data in two stores, label it twice from the
-same collated directory, as in the :doc:`/quick_start`.
+Each store names an accession from its labels when it stores it: XNAT uses its
+project, subject and session as its IDs, and the folder store puts it in a folder per
+label. ``store`` and ``check-store`` name an accession the same way, so they always
+agree. A store refuses an accession whose labels it can't use, e.g. XNAT one labelled
+with other levels by ``label folder --level``, and the folder store a label that isn't
+a valid folder name.
 
 ``store`` and ``check-store`` can read the labelled accessions from a local staging
 directory or from an S3 bucket (``s3://...``), downloading them to ``--temp-dir`` with

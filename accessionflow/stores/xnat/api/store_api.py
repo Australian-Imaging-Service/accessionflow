@@ -31,6 +31,7 @@ from accessionflow.helpers.remotes import (
 from accessionflow.model.accession import Accession
 from accessionflow.model.resource import Resource
 from accessionflow.stores.xnat.arg_types import UploadMethod
+from accessionflow.stores.xnat.naming import xnat_ids
 from accessionflow.stores.xnat.remotes import (
     XnatLocalSessionListing,
     XnatS3SessionListing,
@@ -319,13 +320,8 @@ def store(
                     require_manifest=require_manifest,
                     check_checksums=check_checksums,
                 )
-                # Accessions staged before the data store was recorded have none
-                if session.store_type not in (None, "xnat"):
-                    raise ValueError(
-                        f"'{session_listing.name}' was labelled for a "
-                        f"'{session.store_type}' data store, not XNAT. Label it with "
-                        "'label xnat' to deposit it in XNAT"
-                    )
+                # The naming step, first: the session's IDs on XNAT, from its labels
+                ids = xnat_ids(session.labels, session_listing.name)
                 # SIGNAL, DO NOT REFUSE. A staged session with no session-level
                 # __METADATA__.json is one that no completed `save()` produced:
                 # staged by an older version, assembled by hand, or left behind by
@@ -356,17 +352,17 @@ def store(
                 # Create corresponding session on XNAT
                 logger.debug(
                     "Creating XNAT session for '%s' in project '%s'",
-                    session.labels["session"],
-                    session.labels["project"],
+                    ids.session,
+                    ids.project,
                 )
-                xproject = xnat_repo.connection.projects[session.labels["project"]]
+                xproject = xnat_repo.connection.projects[ids.project]
 
                 # Access Arcana frameset associated with project
                 try:
-                    frameset = framesets[session.labels["project"]]
+                    frameset = framesets[ids.project]
                 except KeyError:
                     try:
-                        frameset = FrameSet.load(session.labels["project"], xnat_repo)
+                        frameset = FrameSet.load(ids.project, xnat_repo)
                     except Exception as e:
                         if not always_include:
                             logger.error(
@@ -375,13 +371,13 @@ def store(
                                 "the frameset must be defined on XNAT using the `frametree` "
                                 "command line tool (see https://arcanaframework.github.io/frametree/).",
                                 e,
-                                session.labels["project"],
+                                ids.project,
                                 xnat_repo.server,
                             )
                             continue
                         else:
                             frameset = None
-                    framesets[session.labels["project"]] = frameset
+                    framesets[ids.project] = frameset
 
                 # Get the XNAT session object (creates it if it does not exist)
                 xsession = get_xnat_session(
@@ -390,6 +386,7 @@ def store(
                     modality=modality,
                     date_field=date_field,
                     skip_uid_check=skip_uid_check,
+                    ids=ids,
                 )
 
                 # Anonymise DICOMs and save to directory prior to upload

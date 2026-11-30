@@ -280,6 +280,20 @@ contract, so each entry says "CLI unchanged".
 
 ### Changed
 
+- 2026-11-28, Phase 1, Store-neutral labels, N2: each store names an accession with
+  one naming step, from its labels, run first for each accession by both `store` and
+  `check-store`, so the two always agree. The stores no longer refuse an accession by
+  the store it was labelled for (`store_type`):
+  - `upload` / `store xnat` and `check-upload` refuse an accession whose labels aren't
+    project, subject and session, e.g. one labelled by `label folder --level site ...`
+    ("... not XNAT's project, subject and session. Label it with 'label xnat'").
+  - `store folder` and `check-store folder` store an accession labelled for XNAT under
+    `<root>/<project>/<subject>/<session>`, and refuse a label that isn't a valid
+    folder name (empty, `.`, `..`, or holding `/` or `\`) rather than escape it.
+
+  Tests: `stores/xnat/tests/test_naming.py`, and the naming tests in
+  `stores/folder/tests/test_folder_store.py` and
+  `stores/xnat/tests/test_upload_cache_invalidation.py`. CLI unchanged. PR: pending.
 - 2026-11-27, Phase 1, Store-neutral labels, N1: `collate folder` labels every
   accession with a project, subject and session, whatever store it is going to, with
   fixed options named, defaulted and read from the environment as in `label xnat`:
@@ -1418,6 +1432,21 @@ left for the next combine.
 `helpers/tests/test_run_uid.py` and `model/tests/test_labels.py`.
 
 #### Dated entries
+
+- 2026-11-28, Phase 1, Store-neutral labels, N2:
+  - added: `accessionflow.stores.xnat.naming`: `xnat_ids(labels, name) -> XnatIds`
+    (`project`, `subject`, `session`), raising `ValueError` for other levels, and
+    `XNAT_LEVELS`
+  - added: `XnatSessionListing.xnat_ids`, which `project_id`, `subject_id` and
+    `session_id` now return the fields of; and `SessionListing.labels`, the saved
+    labels, or a legacy session's directory-name IDs as project, subject and session
+  - added: `accessionflow.stores.folder.layout.folder_path(labels, name) ->
+    tuple[str, ...]`, which `accession_dir` uses
+  - changed: `get_xnat_session(..., ids: XnatIds | None = None)`, by default named
+    from the session's labels; `staged_resources(accession, staged_dir, store_dir)`
+    takes the accession's folder (`accession_dir`) in place of the store's root
+  - removed: the `store_type` refusals of `store_api.store` (XNAT) and
+    `layout.load_labelled` (folder)
 
 - 2026-11-27, Phase 1, Store-neutral labels, N1:
   - added, in `accessionflow.cli.label_options`: `neutral_label_options`, a decorator

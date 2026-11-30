@@ -6,6 +6,7 @@ from accessionflow.helpers.arg_types import StoreCredentials
 from accessionflow.helpers.logging import logger
 
 from ..layout import (
+    accession_dir,
     load_labelled,
     open_store,
     read_store_manifest,
@@ -67,7 +68,9 @@ def check_store(
     ):
         try:
             accession = load_labelled(listing, require_manifest)
-            for resource in staged_resources(accession, listing.cache_path, root):
+            # The naming step, first, as 'store' uses it
+            store_dir = accession_dir(accession, root)
+            for resource in staged_resources(accession, listing.cache_path, store_dir):
                 stored = read_store_manifest(fs, resource.store_dir)
                 if stored is None:
                     problems.append(

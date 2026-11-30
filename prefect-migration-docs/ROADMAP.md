@@ -372,7 +372,7 @@ steps are classes.
 
 ### Store-neutral labels
 
-Status: In progress (2026-11-27): N1 is done. The next step of Phase 1.
+Status: In progress (2026-11-28): N1 and N2 are done. The next step of Phase 1.
 
 Since the [CLI](#cli) step, collate labels the accessions for a store. `collate folder`
 takes `--store` and every installed store's label options, and the accessions carry the
@@ -449,7 +449,10 @@ staged accession's directory name always matches its saved metadata.
     and the combiner no longer compares it.
   - The contract snapshot's `ADDED` set for `collate folder` shrinks to match. No
     released parameter changes.
-- **N2. The store stage names the accession.**
+- **N2. The store stage names the accession.** Done (2026-11-28), recorded in
+  [`CHANGELOG.md`](CHANGELOG.md) (Changed and Step API). The steps are
+  `stores/xnat/naming.py::xnat_ids` (used through `XnatSessionListing.xnat_ids` and
+  by `upload`) and `stores/folder/layout.py::folder_path` (through `accession_dir`).
   - Each store gets a step, run first for each accession, that gives the accession's
     name in the store:
     - XNAT: its project, subject and session.
@@ -508,8 +511,10 @@ staged accession's directory name always matches its saved metadata.
     the XNAT defaults
   - (b) its first level as the project, its last as the session, and the levels in
     between joined as the subject
-- **N2:** does the folder step escape a label or field value that isn't a valid folder
-  name, as XNAT IDs are escaped (`IDSpec.xnat_id_escape_re`)?
+- **N2 (settled):** the folder step doesn't escape a label that isn't a valid folder
+  name (empty, `.`, `..`, or holding `/` or `\`); it refuses it, so the store's
+  folders always match the labels. Labels made from metadata are already escaped by
+  `IDSpec.get_value`, so only a constant label can be refused.
 - **N5:** does any store's own naming (N2) need the hashed name, or only the labels?
   XNAT and the folder store use the labels.
 

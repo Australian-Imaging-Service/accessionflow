@@ -135,6 +135,16 @@ class SessionListing(metaclass=abc.ABCMeta):
         return ids
 
     @property
+    def labels(self) -> dict[str, str]:
+        """The labels of the session, keyed by level. They are read from the labels
+        saved in its metadata, if it has them. Otherwise, for a session staged before
+        they were saved, they are the directory name's IDs (`ids`) as XNAT's project,
+        subject and session"""
+        if saved := self.saved_labels:
+            return saved
+        return dict(zip(Accession.LEGACY_LABEL_LEVELS, self.ids, strict=False))
+
+    @property
     def is_session_only(self) -> bool:
         return False
 

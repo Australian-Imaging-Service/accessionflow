@@ -16,6 +16,7 @@ from accessionflow.model.accession import Accession
 from accessionflow.model.acquisition import Acquisition
 from accessionflow.model.resource import Resource
 from accessionflow.stores.folder.api import check_store, store
+from accessionflow.stores.folder.layout import folder_path
 
 CLEAN_ENV = {key: None for key in os.environ if key.startswith("ACFLOW_")}
 
@@ -27,6 +28,7 @@ def _staged(
     tmp_path: Path,
     levels: dict[str, str] = LEVELS,
     store_type: str = "folder",
+    constant_labels: dict[str, str] | None = None,
 ) -> Path:
     """A staging directory holding one labelled accession, with two acquisitions (one
     with two resources), a session resource and fields"""
@@ -63,7 +65,10 @@ def _staged(
     }.items():
         accession.metadata[key] = value
     accession.fields["scanner"] = "Prisma"
-    assert accession.label(levels, store_type=store_type) == {}
+    assert (
+        accession.label(levels, constant_labels=constant_labels, store_type=store_type)
+        == {}
+    )
     staged = tmp_path / "staged"
     accession.save(staged, copy_mode=FileSet.CopyMode.copy)
     return staged
@@ -219,18 +224,43 @@ def test_check_store_finds_missing_and_corrupted_files(
     assert any("notes.txt' is missing" in p for p in problems)
 
 
-def test_accession_labelled_for_another_store_is_refused(
-    tmp_path: Path, dest: str
-) -> None:
+def test_accession_labelled_for_xnat_is_stored(tmp_path: Path, dest: str) -> None:
+    """The store names an accession from its labels, whatever store it was labelled
+    for, e.g. one labelled with XNAT's project, subject and session"""
     staged = _staged(
         tmp_path,
         {"project": "SiteID", "subject": "PatientID", "session": "Visit"},
         store_type="xnat",
     )
-    errors = store(staged, dest)
-    assert len(errors) == 1 and "'xnat' data store, not a folder store" in errors[0]
+    assert store(staged, dest) == []
     fs, root = _fs(dest)
-    assert not fs.exists("/".join([root, *LABELS]))
+    assert fs.exists("/".join([root, *LABELS, "NOTES", "notes.txt"]))
+    assert check_store(staged, dest) == []
+
+
+@pytest.mark.parametrize("label", ["", ".", "..", "a/b", "a\\b"])
+def test_folder_path_refuses_an_invalid_folder_name(label: str) -> None:
+    with pytest.raises(ValueError, match="isn't a valid folder name"):
+        folder_path({"site": "SYD", "subject": label}, "an-accession")
+
+
+def test_folder_path() -> None:
+    labels = {"project": "PROJ", "subject": "P01", "session": "V1"}
+    assert folder_path(labels, "an-accession") == ("PROJ", "P01", "V1")
+    with pytest.raises(ValueError, match="hasn't been labelled"):
+        folder_path({}, "an-accession")
+
+
+def test_invalid_label_is_refused_not_escaped(tmp_path: Path, dest: str) -> None:
+    """A constant label isn't escaped, so one that isn't a valid folder name is
+    refused, by 'store' and 'check-store' alike"""
+    staged = _staged(tmp_path, constant_labels={"site": "SYD\\N"})
+    errors = store(staged, dest)
+    assert len(errors) == 1 and "isn't a valid folder name" in errors[0]
+    fs, root = _fs(dest)
+    assert not fs.exists(root) or fs.ls(root) == []
+    problems = check_store(staged, dest)
+    assert len(problems) == 1 and "isn't a valid folder name" in problems[0]
 
 
 def test_label_and_store_tree_cli(tmp_path: Path) -> None:
