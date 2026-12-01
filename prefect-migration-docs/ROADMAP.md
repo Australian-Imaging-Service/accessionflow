@@ -142,7 +142,7 @@ the pickle and retry contract tests, an extension of the CLI snapshot test, and 
 
 ## Phase 1b: Accession runs and the combine API
 
-Status: In progress (2026-12-01): A1 and A2 are done. The next step, before Phase 2.
+Status: In progress (2026-12-01): A1 to A3 are done. The next step, before Phase 2.
 
 Collate has two parts: a run of one batch of files into **accession runs**, each
 delivered to the accession-runs directory as `<name>_<run_uid>`; and **combining** the
@@ -185,7 +185,10 @@ Decided when it was planned:
   `--wait-period`) and the user docs say "accession run". The CLI contract test must
   still pass.
 - **A3. The combine steps as `Step` classes** (`api/collate/combine.py`), each checking
-  its configuration before anything is changed:
+  its configuration before anything is changed. Done (2026-12-01), recorded in
+  [`CHANGELOG.md`](CHANGELOG.md) (Removed and Step API). The composite in
+  `api/collate/composites.py` already uses them, with the `ExitStack` pattern, for A4
+  to move:
   - `ListAccessionRuns(runs_dir)`: `act() -> list[AccessionRunGroup]` (today's
     `list_accession_runs`)
   - `SelectQuietGroups(quiet_period)`: its check refuses a negative quiet period;
@@ -220,8 +223,9 @@ Decided when it was planned:
 
 **Open questions**, each settled in the step named:
 
-- **A3:** should listing and selecting be one step, since the flows repository maps one
-  task over the quiet groups?
+- **A3 (settled):** listing and selecting stay two steps, `ListAccessionRuns` and
+  `SelectQuietGroups`: each is small and testable on its own, and a flow runs both once
+  per combine run before mapping a task over the quiet groups.
 - **A4:** should combining become its own CLI stage (e.g. `combine`) later, so it can run
   on a different schedule from `collate folder`? If so, after Phase 2.
 

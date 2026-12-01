@@ -14,17 +14,18 @@ from accessionflow.api.collate import (
     COMBINED_FROM_KEY,
     ERROR_MANIFEST,
     AccessionRunGroup,
-    abandon_group,
+    CombineAccessionRuns,
+    DeliverCombined,
+    ListAccessionRuns,
+    ReserveBuildDir,
+    SelectQuietGroups,
     check_primary_label,
     combine_accession_runs,
-    combine_accessions,
-    deliver_combined,
-    list_accession_runs,
     remove_accession_runs,
-    select_quiet_groups,
 )
 from accessionflow.api.collate import claim as claim_module
 from accessionflow.api.staging import BUILD_NAME_DEFAULT, prepare_build_dir
+from accessionflow.api.tests.collate.collect import checked
 from accessionflow.helpers.arg_types import IDSpec, MetadataTable, PathMetadataPattern
 from accessionflow.helpers.remotes import LocalSessionListing
 from accessionflow.helpers.run_uid import staged_name
@@ -100,7 +101,7 @@ def _collate(
 
 
 def _group(dirs: Dirs, name: str = S1) -> AccessionRunGroup:
-    (group,) = [g for g in list_accession_runs(dirs.runs) if g.name == name]
+    (group,) = [g for g in ListAccessionRuns(dirs.runs).act() if g.name == name]
     return group
 
 
@@ -128,7 +129,7 @@ def test_check_primary_label_refuses(label: str) -> None:
         check_primary_label(label)
 
 
-# list_accession_runs and select_quiet_groups --------------------------------------
+# ListAccessionRuns and SelectQuietGroups --------------------------------------------
 
 
 def test_list_accession_runs_groups_by_labels(
@@ -139,7 +140,7 @@ def test_list_accession_runs_groups_by_labels(
     (dirs.runs / ".hidden_20261126010000_dddddd").mkdir()
     (dirs.runs / "not-an-accession-run").mkdir()
     (dirs.runs / f"{S3}_20261126010000_eeeeee.txt").write_text("a file")
-    groups = list_accession_runs(dirs.runs)
+    groups = ListAccessionRuns(dirs.runs).act()
     assert [g.name for g in groups] == sorted([S1, S2])  # sorted by name
     s1, s2 = sorted(groups, key=lambda g: [S1, S2].index(g.name))
     assert s1.name == S1
@@ -150,7 +151,7 @@ def test_list_accession_runs_groups_by_labels(
 
 
 def test_list_accession_runs_missing_dir(tmp_path: Path) -> None:
-    assert list_accession_runs(tmp_path / "missing") == []
+    assert ListAccessionRuns(tmp_path / "missing").act() == []
 
 
 def test_select_quiet_groups() -> None:
@@ -160,25 +161,27 @@ def test_select_quiet_groups() -> None:
     old = group("old", NOW - timedelta(minutes=20))
     edge = group("edge", NOW - timedelta(minutes=10))
     recent = group("recent", NOW - timedelta(minutes=9))
-    assert select_quiet_groups([old, edge, recent], timedelta(minutes=10), NOW) == [
+    assert checked(SelectQuietGroups(timedelta(minutes=10))).act(
+        [old, edge, recent], NOW
+    ) == [
         old,
         edge,
     ]
-    assert select_quiet_groups([old, edge, recent], timedelta(0), NOW) == [
+    assert checked(SelectQuietGroups(timedelta(0))).act([old, edge, recent], NOW) == [
         old,
         edge,
         recent,
     ]
 
 
-# combine_accessions ----------------------------------------------------------------
+# CombineAccessionRuns ----------------------------------------------------------------
 
 
 def test_combine_two_runs(
     tmp_path: Path, dirs: Dirs, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     group = _two_runs_of_s1(tmp_path, dirs, monkeypatch)
-    combined = combine_accessions(group)
+    combined = CombineAccessionRuns(dirs.errors).act(group)
     assert combined.labels == {"project": "P", "subject": "s1", "session": "V1"}
     assert combined.run_uid is None
     assert sorted(combined.acquisitions) == ["a", "b"]
@@ -196,7 +199,7 @@ def test_combine_identical_resource_kept_once(
 ) -> None:
     _collate(tmp_path, dirs, monkeypatch, UID_1, {"s1/a.json": '{"a": 1}'})
     _collate(tmp_path, dirs, monkeypatch, UID_2, {"s1/a.json": '{"a": 1}'})
-    combined = combine_accessions(_group(dirs))
+    combined = CombineAccessionRuns(dirs.errors).act(_group(dirs))
     assert list(combined.acquisitions) == ["a"]
     assert len(combined.acquisitions["a"].resources) == 1
 
@@ -208,13 +211,13 @@ def test_combine_resource_clash(
     _collate(tmp_path, dirs, monkeypatch, UID_2, {"s1/a.json": '{"a": 2}'})
     group = _group(dirs)
     with pytest.raises(Exception, match="(?i)clash|already"):
-        combine_accessions(group, on_resource_clash="error")
-    avoided = combine_accessions(group, on_resource_clash="avoid")
+        CombineAccessionRuns(dirs.errors, "error").act(group)
+    avoided = CombineAccessionRuns(dirs.errors, "avoid").act(group)
     assert len(avoided.acquisitions["a"].resources) == 2
-    merged = combine_accessions(group, on_resource_clash="merge")
+    merged = CombineAccessionRuns(dirs.errors, "merge").act(group)
     (resource,) = merged.acquisitions["a"].resources.values()
     assert len(resource.fileset.fspaths) == 2
-    overwritten = combine_accessions(group, on_resource_clash="overwrite")
+    overwritten = CombineAccessionRuns(dirs.errors, "overwrite").act(group)
     (resource,) = overwritten.acquisitions["a"].resources.values()
     assert json.loads(Path(resource.fileset.fspath).read_text()) == {"a": 2}
 
@@ -225,7 +228,7 @@ def test_combine_accession_table_metadata(
     table = "Session,Cohort\ns1,case\n"
     _collate(tmp_path, dirs, monkeypatch, UID_1, {"s1/a.json": "{}"}, table)
     _collate(tmp_path, dirs, monkeypatch, UID_2, {"s1/b.json": "{}"}, table)
-    combined = combine_accessions(_group(dirs))
+    combined = CombineAccessionRuns(dirs.errors).act(_group(dirs))
     assert combined.metadata["Cohort"] == "case"
 
 
@@ -249,10 +252,10 @@ def test_combine_conflicting_metadata_raises(
         "Session,Cohort\ns1,control\n",
     )
     with pytest.raises(ValueError, match="Cohort"):
-        combine_accessions(_group(dirs))
+        CombineAccessionRuns(dirs.errors).act(_group(dirs))
 
 
-# deliver_combined, remove_accession_runs and abandon_group -------------------------
+# DeliverCombined, remove_accession_runs and the clean-up -------------------------
 
 
 def test_deliver_combined(
@@ -260,8 +263,8 @@ def test_deliver_combined(
 ) -> None:
     group = _two_runs_of_s1(tmp_path, dirs, monkeypatch)
     build_dir = prepare_build_dir(dirs.output, UID_3)
-    delivered = deliver_combined(
-        combine_accessions(group), group, build_dir, dirs.output, "combined"
+    delivered = checked(DeliverCombined(dirs.output, "combined")).act(
+        CombineAccessionRuns(dirs.errors).act(group), group, build_dir
     )
     assert delivered == dirs.output / f"{S1}_combined"
     reloaded = Accession.load(delivered)
@@ -283,8 +286,8 @@ def test_deliver_combined_existing_target_raises(
     (dirs.output / f"{S1}_combined").mkdir(parents=True)
     build_dir = prepare_build_dir(dirs.output, UID_3)
     with pytest.raises(FileExistsError, match="already in the output directory"):
-        deliver_combined(
-            combine_accessions(group), group, build_dir, dirs.output, "combined"
+        checked(DeliverCombined(dirs.output, "combined")).act(
+            CombineAccessionRuns(dirs.errors).act(group), group, build_dir
         )
 
 
@@ -295,27 +298,81 @@ def test_deliver_combined_retry_after_crash(
     accession runs is recognised, so a retry only removes them"""
     group = _two_runs_of_s1(tmp_path, dirs, monkeypatch)
     build_dir = prepare_build_dir(dirs.output, UID_3)
-    first = deliver_combined(
-        combine_accessions(group), group, build_dir, dirs.output, "combined"
+    first = checked(DeliverCombined(dirs.output, "combined")).act(
+        CombineAccessionRuns(dirs.errors).act(group), group, build_dir
     )
-    again = deliver_combined(
-        combine_accessions(group), group, build_dir, dirs.output, "combined"
+    again = checked(DeliverCombined(dirs.output, "combined")).act(
+        CombineAccessionRuns(dirs.errors).act(group), group, build_dir
     )
     assert again == first
 
 
-def test_abandon_group(
+def test_combine_clean_up_moves_a_failed_group(
     tmp_path: Path, dirs: Dirs, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     group = _two_runs_of_s1(tmp_path, dirs, monkeypatch)
-    moved = abandon_group(group, dirs.errors, ValueError("clash"), UID_3)
-    assert moved == dirs.errors / f"{S1}_{UID_3}"
+    combine = CombineAccessionRuns(dirs.errors)
+    combine.clean_up(group, UID_3, error=ValueError("clash"))
+    moved = dirs.errors / f"{S1}_{UID_3}"
     assert sorted(p.name for p in moved.iterdir()) == sorted(
         [ERROR_MANIFEST] + [d.name for d in group.run_dirs]
     )
     record = json.loads((moved / ERROR_MANIFEST).read_text())
     assert (record["type"], record["message"]) == ("ValueError", "clash")
     assert not any(d.exists() for d in group.run_dirs)
+    # Again, with the accession runs gone
+    combine.clean_up(group, "20261126020000_eeeeee", error=ValueError("again"))
+    assert [p.name for p in dirs.errors.iterdir()] == [moved.name]
+
+
+@pytest.mark.parametrize("error", [None, KeyboardInterrupt()])
+def test_combine_clean_up_leaves_a_group_that_didnt_fail(
+    tmp_path: Path,
+    dirs: Dirs,
+    monkeypatch: pytest.MonkeyPatch,
+    error: BaseException | None,
+) -> None:
+    """Without an error, or after an interrupt, the accession runs stay for the next
+    combine"""
+    group = _two_runs_of_s1(tmp_path, dirs, monkeypatch)
+    CombineAccessionRuns(dirs.errors).clean_up(group, UID_3, error=error)
+    assert all(d.exists() for d in group.run_dirs)
+    assert not dirs.errors.exists()
+
+
+def test_steps_check_their_configuration(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="negative"):
+        SelectQuietGroups(timedelta(-1)).check_configuration()
+    with pytest.raises(ValueError, match="Primary label"):
+        DeliverCombined(tmp_path, "a_b").check_configuration()
+    with pytest.raises(RuntimeError, match="check_configuration"):
+        DeliverCombined(tmp_path, "combined").act(None, None, tmp_path)  # type: ignore[arg-type]
+    with pytest.raises(RuntimeError, match="check_configuration"):
+        SelectQuietGroups(timedelta(0)).act([])
+
+
+def test_reserve_build_dir(tmp_path: Path) -> None:
+    reserve = checked(ReserveBuildDir(tmp_path / "out"))
+    run_uid, build_dir = reserve.act()
+    assert build_dir == tmp_path / "out" / BUILD_NAME_DEFAULT / run_uid
+    assert build_dir.is_dir()
+    reserve.clean_up(build_dir, error=ValueError("failed"))
+    assert not build_dir.exists()
+
+
+def test_checked_combine_steps_pickle(tmp_path: Path) -> None:
+    steps = [
+        ListAccessionRuns(tmp_path / "runs"),
+        SelectQuietGroups(timedelta(minutes=10)),
+        ReserveBuildDir(tmp_path / "out"),
+        CombineAccessionRuns(tmp_path / "errors", on_resource_clash="avoid"),
+        DeliverCombined(tmp_path / "out", "combined"),
+    ]
+    for step in steps:
+        step.check_configuration()
+        copy = pickle.loads(pickle.dumps(step))
+        assert copy == step
+        assert copy._checked
 
 
 # combine_accession_runs ------------------------------------------------------------
@@ -347,12 +404,12 @@ def test_combine_accession_runs_quiet_and_recent(
     _collate(tmp_path, dirs, monkeypatch, UID_3, {"s2/c.json": "{}"})  # 01:55, recent
     assert _combine(dirs) == []
     assert _delivered(dirs) == [f"{S1}_combined"]
-    assert [g.name for g in list_accession_runs(dirs.runs)] == [S2]
+    assert [g.name for g in ListAccessionRuns(dirs.runs).act()] == [S2]
     assert not any((dirs.output / BUILD_NAME_DEFAULT).iterdir())
     # Later, s2 is quiet too
     assert _combine(dirs, now=NOW + timedelta(minutes=10)) == []
     assert _delivered(dirs) == sorted([f"{S1}_combined", f"{S2}_combined"])
-    assert list_accession_runs(dirs.runs) == []
+    assert ListAccessionRuns(dirs.runs).act() == []
 
 
 def test_combine_accession_runs_failed_group_moved_to_errors(
@@ -367,7 +424,7 @@ def test_combine_accession_runs_failed_group_moved_to_errors(
     (moved,) = dirs.errors.iterdir()
     assert moved.name.startswith(f"{S1}_")
     assert (moved / ERROR_MANIFEST).exists()
-    assert list_accession_runs(dirs.runs) == []
+    assert ListAccessionRuns(dirs.runs).act() == []
 
 
 def test_combine_refuses_a_hash_collision(
@@ -382,10 +439,10 @@ def test_combine_refuses_a_hash_collision(
         patch.setattr(accession_module, "staged_name", lambda labels: collided)
         _collate(tmp_path, dirs, monkeypatch, UID_1, {"s1/a.json": '{"a": 1}'})
         _collate(tmp_path, dirs, monkeypatch, UID_2, {"s2/b.json": '{"b": 2}'})
-        (group,) = list_accession_runs(dirs.runs)
+        (group,) = ListAccessionRuns(dirs.runs).act()
         assert group.name == collided
         with pytest.raises(ValueError, match="but have different labels"):
-            combine_accessions(group)
+            CombineAccessionRuns(dirs.errors).act(group)
         (error,) = _combine(dirs)
     assert "different labels" in error
     assert _delivered(dirs) == []
@@ -417,22 +474,20 @@ def test_combine_accession_runs_arrival_during_combine_waits(
     tmp_path: Path, dirs: Dirs, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """An accession run delivered after the listing is left for the next combine"""
-    from accessionflow.api.collate import composites
-
     _two_runs_of_s1(tmp_path, dirs, monkeypatch)
-    real_list = composites.list_accession_runs
+    real_act = ListAccessionRuns.act
     late = "20261126015900_dddddd"
 
-    def list_then_deliver(runs_dir: Path) -> list[AccessionRunGroup]:
-        groups = real_list(runs_dir)
+    def list_then_deliver(self: ListAccessionRuns) -> list[AccessionRunGroup]:
+        groups = real_act(self)
+        # _collate undoes the monkeypatches, so only this listing delivers late
         _collate(tmp_path, dirs, monkeypatch, late, {"s1/z.json": "{}"})
-        monkeypatch.setattr(composites, "list_accession_runs", list_then_deliver)
         return groups
 
-    monkeypatch.setattr(composites, "list_accession_runs", list_then_deliver)
+    monkeypatch.setattr(ListAccessionRuns, "act", list_then_deliver)
     assert _combine(dirs) == []
     assert _delivered(dirs) == [f"{S1}_combined"]
-    (left,) = list_accession_runs(dirs.runs)
+    (left,) = ListAccessionRuns(dirs.runs).act()
     assert [d.name for d in left.run_dirs] == [f"{S1}_{late}"]
 
 
@@ -464,7 +519,7 @@ def test_combine_accessions_keeps_the_metadata_collate_saved(
         lambda self, **kwargs: {"header": "x", "name": "from-header"},
         raising=False,
     )
-    combined = combine_accessions(group)
+    combined = CombineAccessionRuns(dirs.errors).act(group)
     resources = [
         resource
         for acquisition in combined.acquisitions.values()

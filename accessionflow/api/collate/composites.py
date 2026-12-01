@@ -11,7 +11,6 @@ from fileformats.core import FileSet
 from fileformats.core.exceptions import FormatMismatchError
 
 from accessionflow.api.staging import (
-    BUILD_NAME_DEFAULT,
     for_each_accession,
     prepare_build_dir,
     remove_build_dir,
@@ -29,7 +28,7 @@ from accessionflow.helpers.arg_types import (
 from accessionflow.model.accession import Accession
 
 from .assign import assign_labels
-from .claim import ClaimedFiles, reserve_run_uid
+from .claim import ClaimedFiles
 from .classify import (
     check_datatypes,
     classify_paths,
@@ -40,13 +39,12 @@ from .classify import (
 )
 from .combine import (
     AccessionRunGroup,
-    abandon_group,
-    check_primary_label,
-    combine_accessions,
-    deliver_combined,
-    list_accession_runs,
+    CombineAccessionRuns,
+    DeliverCombined,
+    ListAccessionRuns,
+    ReserveBuildDir,
+    SelectQuietGroups,
     remove_accession_runs,
-    select_quiet_groups,
 )
 from .group import group_into_accessions
 from .metadata import (
@@ -448,16 +446,18 @@ def combine_accession_runs(
     for the quiet period into one accession, ``<name>_<primary_label>``, in the
     output directory (see ``prefect-migration-docs/CHANGELOG.md``, Phase 1, Combine)
 
-    1. Checks the arguments (`check_primary_label`) before anything is changed.
-    2. Lists the accession runs, grouped by their labels (`list_accession_runs`), and
-       selects the quiet groups (`select_quiet_groups`). If none is quiet, nothing is
+    1. Makes each step with its configuration, and checks every step's configuration
+       (`Step.check_configuration`), e.g. the primary label and the quiet period,
+       before anything is changed.
+    2. Lists the accession runs, grouped by their labels (`ListAccessionRuns`), and
+       selects the quiet groups (`SelectQuietGroups`). If none is quiet, nothing is
        created.
     3. Reserves the combine run's UID by creating its build directory,
-       ``<output_dir>/__build__/<run_uid>/`` (`reserve_run_uid`).
-    4. For each quiet group: `combine_accessions`, `deliver_combined` and
+       ``<output_dir>/__build__/<run_uid>/`` (`ReserveBuildDir`).
+    4. For each quiet group: `CombineAccessionRuns`, `DeliverCombined` and
        `remove_accession_runs`. A group that fails has its accession runs moved to
-       ``<error_dir>/<name>_<run_uid>/`` (`abandon_group`).
-    5. Removes the build directory, however the run ends (`remove_build_dir`).
+       ``<error_dir>/<name>_<run_uid>/`` (`CombineAccessionRuns.clean_up`).
+    5. Removes the build directory, however the run ends (`ReserveBuildDir.clean_up`).
 
     Errors are returned rather than logged: the caller summarises them.
 
@@ -494,31 +494,33 @@ def combine_accession_runs(
     ValueError
         if ``primary_label`` or ``quiet_period`` is invalid. Nothing has been changed
     """
-    check_primary_label(primary_label)
-    if quiet_period < timedelta(0):
-        raise ValueError(f"The quiet period can't be negative ({quiet_period})")
-    groups = select_quiet_groups(list_accession_runs(runs_dir), quiet_period, now)
+    list_runs = ListAccessionRuns(runs_dir)
+    select = SelectQuietGroups(quiet_period)
+    reserve = ReserveBuildDir(output_dir)
+    combine = CombineAccessionRuns(error_dir, on_resource_clash)
+    deliver = DeliverCombined(output_dir, primary_label, copy_mode)
+    # Every step's configuration is checked before anything is changed
+    for step in (list_runs, select, reserve, combine, deliver):
+        step.check_configuration()
+    groups = select.act(list_runs.act(), now)
     if not groups:
         return []
     with ExitStack() as stack:
-        run_uid, build_dir = reserve_run_uid(output_dir / BUILD_NAME_DEFAULT)
-        stack.callback(remove_build_dir, build_dir)
+        run_uid, build_dir = reserve.act()
+        reserve.register_clean_up(stack, build_dir)
 
-        def combine(group: AccessionRunGroup) -> Path:
-            try:
-                accession = combine_accessions(group, on_resource_clash)
-                delivered = deliver_combined(
-                    accession, group, build_dir, output_dir, primary_label, copy_mode
-                )
+        def combine_group(group: AccessionRunGroup) -> Path:
+            with ExitStack() as group_stack:
+                # Before it acts, so a group that fails in any step is moved
+                combine.register_clean_up(group_stack, group, run_uid)
+                accession = combine.act(group)
+                delivered = deliver.act(accession, group, build_dir)
                 remove_accession_runs(group)
-            except Exception as e:
-                abandon_group(group, error_dir, e, run_uid)
-                raise
             return delivered
 
         failures = for_each_accession(
             groups,
-            combine,
+            combine_group,
             "Combining accession runs",
             raise_errors=raise_errors,
             name_of=lambda group: group.name,

@@ -811,6 +811,9 @@ contract, so each entry says "CLI unchanged".
 
 ### Removed
 
+- 2026-12-01, Phase 1b, A3: the combine functions `list_accession_runs`,
+  `select_quiet_groups`, `combine_accessions`, `deliver_combined` and `abandon_group`,
+  replaced by `Step` classes (see Step API).
 - 2026-12-01, Phase 1b, A2: the names `RunAccessionGroup`, `list_run_accessions`,
   `remove_run_accessions` and `combine_run_accessions`, renamed (see Step API), with no
   aliases.
@@ -1512,6 +1515,29 @@ left for the next combine.
 `helpers/tests/test_run_uid.py` and `model/tests/test_labels.py`.
 
 #### Dated entries
+
+- 2026-12-01, Phase 1b, A3: the combine steps are `Step` classes, in
+  `accessionflow.api.collate` (`api/collate/combine.py`), each checked before anything
+  is changed:
+  - `ListAccessionRuns(runs_dir).act() -> list[AccessionRunGroup]`, replacing
+    `list_accession_runs`
+  - `SelectQuietGroups(quiet_period).act(groups, now=None)`, replacing
+    `select_quiet_groups`; its check refuses a negative quiet period
+  - `ReserveBuildDir(output_dir).act() -> (run_uid, build_dir)`, reserving the combine
+    run's UID by its build directory; `clean_up(build_dir)` removes it
+  - `CombineAccessionRuns(error_dir, on_resource_clash="error").act(group) ->
+    Accession`, replacing `combine_accessions`; `clean_up(group, run_uid,
+    error=None)` moves a group that failed to `<error_dir>/<name>_<run_uid>/`, as
+    `abandon_group` did, and does nothing without an error, after an interrupt, or
+    with the accession runs gone
+  - `DeliverCombined(output_dir, primary_label, copy_mode).act(accession, group,
+    build_dir) -> Path`, replacing `deliver_combined`; its check is
+    `check_primary_label`
+  - unchanged: `check_primary_label` and `remove_accession_runs` stay functions
+
+  `combine_accession_runs` checks every step, then runs them with an `ExitStack` for
+  the build directory and one per group for its clean-up. Its signature and
+  behaviour are unchanged. Tests: `api/tests/collate/test_combine.py`. CLI unchanged.
 
 - 2026-12-01, Phase 1b, A2: "accession run" throughout, with no change in behaviour:
   `RunAccessionGroup` becomes `AccessionRunGroup`, `list_run_accessions`
