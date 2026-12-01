@@ -137,12 +137,11 @@ show the PNG views of a lesion merged into one resource by
 .. code-block:: console
 
     $ accessionflow package /data/staging/labelled /data/staging/packaged \
-        image/png+set-of \
-        --output-resource photos image/png+set-of \
-        --output-resource snapshots medimage/vnd.xnat.snapshots
+        -o image/png+set-of copy photos \
+        -o image/png+set-of medimage/vnd.xnat.snapshots snapshots
 
-The first output passes the PNGs through unchanged, because converting a resource to its
-own type copies it. The second tiles the PNGs, in file-name order, into a roughly square
+The first output passes the PNGs through unchanged, because the ``copy`` target passes
+them through unchanged. The second tiles the PNGs, in file-name order, into a roughly square
 grid without resizing them, then saves the grid and a smaller thumbnail as GIFs.
 Converter options go after the target type, e.g.
 ``medimage/vnd.xnat.snapshots:thumbnail_size=128`` (the default is 256 pixels on the

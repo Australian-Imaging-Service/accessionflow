@@ -25,9 +25,10 @@ from .base import cli
     help="""Replace staged scan resources with one or more named conversions.
 
 INPUT_DIR is normally the output of the deidentify command. Every
-OUTPUT_RESOURCE conversion receives the original matching SOURCE_DATATYPE
-resource, allowing an archive and a sample to be produced independently without
-reopening the archive.
+--output-resource output receives the original resource that matches its
+source spec (a datatype, optionally restricted by a path regex), whether it is
+converted or copied. This allows an archive and a sample to be produced
+independently without reopening the archive.
 """,
 )
 @click.argument(
