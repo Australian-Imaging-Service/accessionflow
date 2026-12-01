@@ -22,7 +22,7 @@ changes that have been made.
 - Each phase and item has a status: `Planned`, `In progress` or `Done`.
 - When a PR implements an item, it updates the item's status here and adds an entry to
   [`CHANGELOG.md`](CHANGELOG.md) in the same PR.
-- Phases are worked on in order. Phase 2 is detailed. Later phases are
+- Phases are worked on in order. Phases 1d and 2 are detailed. Later phases are
   outlines, detailed here when their work starts.
 - A phase is removed from this document once it is done. Its record is in
   [`CHANGELOG.md`](CHANGELOG.md).
@@ -119,7 +119,7 @@ Prefect tasks and flows live in the flows repository, not here.
 ## Phases
 
 The phases follow the pipeline order:
-`collate → [attach] → label → [annotate] → [deidentify] → [package] → store`.
+`collate (primary, then [secondary]) → label → [annotate] → [deidentify] → [package] → store`.
 
 | Phase | Scope | Status |
 | --- | --- | --- |
@@ -127,9 +127,10 @@ The phases follow the pipeline order:
 | 1 | Collate, core and folder source. See [`CHANGELOG.md`](CHANGELOG.md#phase-1-collate-core-and-folder-source) | Done |
 | 1b | Accession runs and the combine API. See [`CHANGELOG.md`](CHANGELOG.md#phase-1b-accession-runs-and-the-combine-api) | Done |
 | 1c | Primary accessions and the metadata store. See [`CHANGELOG.md`](CHANGELOG.md#phase-1c-primary-accessions-and-the-metadata-store) | Done |
+| 1d | [Secondary accessions](#phase-1d-secondary-accessions) | Planned |
 | 2 | [Collate step API hand-off](#phase-2-collate-step-api-hand-off) to the flows repository, proving the pattern before it is repeated | Planned |
 | 3 | [Collate, Orthanc source](#phase-3-collate-orthanc-source) | Planned |
-| 4 | [Attach](#phase-4-attach) | Planned |
+| 4 | Attach: absorbed by [Phase 1d](#phase-1d-secondary-accessions) | Replaced |
 | 5 | [Label](#phase-5-label) | Planned |
 | 6 | [Annotate](#phase-6-annotate) | Planned |
 | 7 | [Deidentify](#phase-7-deidentify) | Planned |
@@ -137,19 +138,112 @@ The phases follow the pipeline order:
 | 9 | [Stores](#phase-9-stores) | Planned |
 | 10 | [Wrap-up](#phase-10-wrap-up) | Planned |
 
-Each of phases 3–9 ends with the same hand-off as Phase 2: exports, API reference docs,
-the pickle and retry contract tests, an extension of the CLI snapshot test, and a
+Each of phases 3 and 5–9 ends with the same hand-off as Phase 2: exports, API reference
+docs, the pickle and retry contract tests, an extension of the CLI snapshot test, and a
 **Step API** changelog entry.
+
+## Phase 1d: Secondary accessions
+
+Status: Planned. The next step, before Phase 2.
+
+Imaging devices also produce **secondary** files, e.g. raw PET list-mode files, which
+don't carry enough metadata to work out their project, subject and session on their
+own. They are matched to a primary accession's skeleton in the metadata store
+([Phase 1c](CHANGELOG.md#phase-1c-primary-accessions-and-the-metadata-store)) by the
+skeleton's metadata and the file's path, and take that session's labels and metadata.
+The matching is `attach`'s logic today: `api/attach_api.py::attach()` calls
+`Accession.attach_files`, where a glob template filled in from the accession's metadata
+selects the files, and an identity pattern, a regular expression with the named groups
+`id`, `resource` and optionally `type`, matched against each file's path, gives the
+acquisition and resource it belongs to. Secondary collation mirrors the two parts of
+primary collation: a run of files into **secondary accession runs**, then **combining**
+the secondary accession runs of each session.
+
+Decided when it was planned:
+
+- Two entries, mirroring the primary ones:
+  `sources/folder/api/collate_secondary_accession_run.py::collate_secondary_accession_run`
+  and `api/combine_secondary_accession_api.py::combine_secondary_accession_runs`.
+- **A secondary run** claims a run of files as a primary run does (`ReserveRunUid`,
+  `ClaimInputFiles`, into its own directory in the working directory), lists the
+  skeletons in the metadata store, and matches the claimed files to them with
+  `attach`'s logic. For each skeleton with matched files, it delivers a **secondary
+  accession run**, `<name>_<run_uid>`, with the skeleton's labels and metadata and the
+  matched files as resources, to the secondary accession-runs directory. Files that
+  match no skeleton are moved to the unprocessed directory, with the reason recorded,
+  as unrecognised files are.
+- **The secondary combiner** runs the primary combine steps (`ListAccessionRuns`,
+  `SelectQuietGroups`, `ReserveBuildDir`, `CombineAccessionRuns`, `DeliverCombined`)
+  over the secondary accession-runs directory, delivering `<name>_<secondary_label>`
+  to OUTPUT_DIR, beside the primary `<name>_<primary_label>`. Then it removes the
+  session's copy in the metadata store, `metadata_store/<name>`, which isn't needed any
+  more, then the accession runs. A group that fails has its accession runs moved to the
+  error directory, as in the primary combiner.
+- **The CLI:** options on `collate folder`, so one loop runs the primary run, the
+  primary combine, the secondary run and the secondary combine in turn. The secondary
+  part runs only when secondary inputs are given. The options: the secondary input
+  paths and datatype; the glob and identity pattern (as `attach`'s `GLOB` and
+  `ID_PATTERN`, with `--spaces-to-underscores`); `--secondary-runs-dir`, by default
+  `OUTPUT_DIR/__secondary_runs__`; and `--secondary-label`, by default `secondary`. The
+  wait period is shared with the primary combine. The CLI contract test's `ADDED` set
+  gains them.
+- **Phase 4 (Attach) is absorbed:** the matching moves into the secondary run's steps,
+  and `attach_api.py`, with its `__metadata__/` YAML path
+  (`Accession.from_metadata_yaml`), is retired. The `attach` command is under the CLI contract (principle 11), so what it
+  becomes is settled in S5.
+
+**Steps.** Each one is reviewed and recorded on its own, and leaves the tests passing:
+
+- **S1. Matching steps.** `ListMetadataSkeletons(metadata_store)` loads the store's
+  skeletons; `MatchSecondaryFiles(datatype, glob, identity_pattern,
+  spaces_to_underscores)`, whose `act(claimed_files, skeletons)` gives each skeleton's
+  matched files with their acquisition ID, type and resource name. Both are factored
+  out of `Accession.attach_files`, which uses them until S5, so the two can't drift. A
+  file that matches more than one skeleton is an error.
+- **S2. `collate_secondary_accession_run`.** The composite: claim, list the skeletons,
+  match, build each secondary accession run from its skeleton, deliver, and move what
+  wasn't matched to the unprocessed directory, with the same error handling and
+  clean-up as `collate_primary_accession_run`.
+- **S3. `combine_secondary_accession_runs`.** The primary combine steps with the
+  secondary label, and a new step, `RemoveMetadataSkeleton(metadata_store)`, after the
+  delivery and before the accession runs are removed.
+- **S4. The CLI.** The secondary options of `collate folder`, the loop order, and the
+  CLI contract test.
+- **S5. Retire `attach`.** `attach_api.py`, the `__metadata__/` YAML path and
+  `Accession.from_metadata_yaml` are removed. The `attach` command is deprecated, or
+  runs the secondary steps, as settled here.
+- **S6. Docs.** `docs/source/sources/folder.rst` (secondary files and the secondary
+  layout), `docs/source/stages/attach.rst`, `docs/source/concepts.rst`, the API
+  reference, and Phase 2's export bullet.
+
+**Open questions**, each settled in the step named:
+
+- **S1:** what the glob is matched against. Today it is resolved against the
+  directories of the accession's primary files, or as an absolute path. A skeleton has
+  no resources, so is the glob filled in from its metadata and matched against the
+  claimed files' paths, relative to their input root?
+- **S2:** does a secondary accession run carry all of its skeleton's acquisitions (their
+  metadata, with no resources), or only the acquisitions that have secondary files?
+- **S3:** secondary files of a session that arrive after its copy in the metadata store
+  has been removed match nothing, and go to the unprocessed directory. Is that right,
+  or is the copy kept for a while? And a skeleton that never gets secondary files stays
+  in the store: is a retention limit needed?
+- **S3:** a later secondary combine of the same session finds `<name>_<secondary_label>`
+  already delivered, which `DeliverCombined` refuses. Linked to the question above.
+- **Phase 9:** each store receives two accessions with the same labels,
+  `<name>_<primary_label>` and `<name>_<secondary_label>`. Check that it adds the
+  second one's resources to the same session.
 
 ## Phase 2: Collate step API hand-off
 
 Status: Planned.
 
-- Export the Phase 1, 1b and 1c steps and composites from `accessionflow.api.collate`
-  (`__all__`), including the combine step classes and `StoreMetadataSkeleton`, and
-  document them, with the two entries `collate_primary_accession_run` and
-  `combine_primary_accession_runs` (named by Phase 1c), in
-  `docs/source/reference/api.rst`.
+- Export the Phase 1, 1b, 1c and 1d steps and composites from
+  `accessionflow.api.collate` (`__all__`), including the combine step classes,
+  `StoreMetadataSkeleton` and the secondary steps, and document them, with the four
+  entries `collate_primary_accession_run`, `combine_primary_accession_runs` (named by
+  Phase 1c), `collate_secondary_accession_run` and `combine_secondary_accession_runs`
+  (Phase 1d), in `docs/source/reference/api.rst`.
 - **Pickle contract test**: each step's arguments and return values round-trip through
   `pickle`, including `Accession`, `FileSet`, `Path` and the option types, and so do
   the configured step objects (`Step`), after `check_configuration()`. This includes
@@ -220,22 +314,6 @@ Open: whether Orthanc staging can reference the files in place and reuse the Pha
 save steps (`save_to_build_dir`, `move_to_target`), as the comment at
 `sources/orthanc/api/collate_api.py:101` asks of `save_accessions_to_dir`, which the
 removals step deleted.
-
-## Phase 4: Attach
-
-Status: Planned. Outline.
-
-The current entry point is `api/attach_api.py::attach()` (L14-129). It runs two near
-identical loops: one over the staged accessions, and one over metadata-only accessions
-rebuilt from the YAML files in `__metadata__/` for accessions whose directories have
-been removed. Split into listing both kinds of accession (batch), then one step per
-accession that attaches the matching files, saves the accession and unlinks the
-attached source files. The second loop then goes away.
-
-The metadata store of
-[Phase 1c](CHANGELOG.md#phase-1c-primary-accessions-and-the-metadata-store), the
-skeletons of the combined primary accessions, is meant for this stage: whether `attach`
-reads it, in place of or beside `__metadata__/`, is decided when this phase is planned.
 
 ## Phase 5: Label
 

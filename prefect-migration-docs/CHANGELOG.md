@@ -283,6 +283,15 @@ contract, so each entry says "CLI unchanged".
 
 ### Changed
 
+- 2026-12-01, documents, `ROADMAP.md` only: adds Phase 1d, "Secondary accessions"
+  (steps S1–S6), the next step before Phase 2. Secondary files, which can't be labelled
+  on their own (e.g. raw PET list-mode files), are matched to the skeletons in the
+  metadata store with `attach`'s logic by a secondary accession run collator
+  (`collate_secondary_accession_run`), and a secondary combiner
+  (`combine_secondary_accession_runs`) delivers `<name>_<secondary_label>` and removes
+  the session's copy in the store. Both run from `collate folder`, with new options.
+  Phase 4 (Attach) is absorbed by it, and the phase table, the pipeline line and
+  Phase 2's export bullet follow. PR: pending.
 - 2026-12-01, Phase 1c, P4, documents: `docs/source/sources/folder.rst` ("Accession runs
   and combining") describes the metadata store: what a copy holds, how it is named and
   replaced, that the later stages skip it, and that `attach` doesn't read it yet; and
