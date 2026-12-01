@@ -1,9 +1,9 @@
-"""Tests of the accession combiner (see ``prefect-migration-docs/CHANGELOG.md``, Phase 1,
-Combine)"""
+"""Tests of the combine steps (see ``prefect-migration-docs/CHANGELOG.md``, Phase 1,
+Combine, and ``prefect-migration-docs/ROADMAP.md``, Phase 1b). The combine API entry is
+tested in ``api/tests/test_combine_accession_api.py``"""
 
 import json
 import pickle
-import typing as ty
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -20,97 +20,31 @@ from accessionflow.api.collate import (
     ReserveBuildDir,
     SelectQuietGroups,
     check_primary_label,
-    combine_accession_runs,
     remove_accession_runs,
 )
-from accessionflow.api.collate import claim as claim_module
 from accessionflow.api.staging import BUILD_NAME_DEFAULT, prepare_build_dir
 from accessionflow.api.tests.collate.collect import checked
-from accessionflow.helpers.arg_types import IDSpec, MetadataTable, PathMetadataPattern
-from accessionflow.helpers.remotes import LocalSessionListing
-from accessionflow.helpers.run_uid import staged_name
-from accessionflow.model import accession as accession_module
-from accessionflow.model.accession import Accession
-from accessionflow.sources.folder.api.collate_accession_run import collate_accession_run
-
-LABEL_FIELDS = {"project": "project", "subject": "sess", "session": "visit"}
-CONSTANT_LABELS = {"project": "P", "session": "V1"}
-# The names the accession runs of each session are staged under: hashes of the labels
-S1, S2, S3 = (
-    staged_name({"project": "P", "subject": f"s{i}", "session": "V1"})
-    for i in (1, 2, 3)
+from accessionflow.api.tests.collate.runs import (
+    NOW,
+    S1,
+    S2,
+    S3,
+    UID_1,
+    UID_2,
+    UID_3,
+    Dirs,
+    make_dirs,
 )
-UID_1 = "20261126010000_aaaaaa"
-UID_2 = "20261126013000_bbbbbb"
-UID_3 = "20261126015500_cccccc"
-NOW = datetime(2026, 11, 26, 2, 0, tzinfo=UTC)  # 5 minutes after UID_3
-
-
-class Dirs(ty.NamedTuple):
-    runs: Path
-    output: Path
-    errors: Path
+from accessionflow.api.tests.collate.runs import collate_run as _collate
+from accessionflow.api.tests.collate.runs import group_of as _group
+from accessionflow.api.tests.collate.runs import two_runs_of_s1 as _two_runs_of_s1
+from accessionflow.helpers.remotes import LocalSessionListing
+from accessionflow.model.accession import Accession
 
 
 @pytest.fixture
 def dirs(tmp_path: Path) -> Dirs:
-    return Dirs(tmp_path / "runs", tmp_path / "out", tmp_path / "combine-errors")
-
-
-def _collate(
-    tmp_path: Path,
-    dirs: Dirs,
-    monkeypatch: pytest.MonkeyPatch,
-    run_uid: str,
-    files: dict[str, str],
-    table: str | None = None,
-) -> None:
-    """Delivers one collate run's accession runs, with the given run UID. ``table`` is
-    the CSV of an accession table joined on 'Session'"""
-    inbox = tmp_path / f"inbox-{run_uid}"
-    paths = []
-    for relpath, content in files.items():
-        path = inbox / relpath
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(content)
-        paths.append(path)
-    tables = []
-    if table is not None:
-        table_path = tmp_path / f"table-{run_uid}.csv"
-        table_path.write_text(table)
-        tables = [MetadataTable(str(table_path), "accession", "Session=sess")]
-    monkeypatch.setattr(claim_module, "make_run_uid", lambda: run_uid)
-    errors = collate_accession_run(
-        paths,
-        dirs.runs,
-        tmp_path / "work",
-        tmp_path / "unprocessed",
-        tmp_path / "collate-errors",
-        LABEL_FIELDS,
-        datatypes=[Json],
-        source_roots=[inbox],
-        recursive=True,
-        accession_uid_field=[IDSpec("sess")],
-        acquisition_id_field=[IDSpec("name")],
-        path_metadata=[PathMetadataPattern("{sess}/{name}.json", Json)],
-        metadata_tables=tables,
-        constant_labels=CONSTANT_LABELS,
-    )
-    assert errors == []
-    monkeypatch.undo()
-
-
-def _group(dirs: Dirs, name: str = S1) -> AccessionRunGroup:
-    (group,) = [g for g in ListAccessionRuns(dirs.runs).act() if g.name == name]
-    return group
-
-
-def _two_runs_of_s1(
-    tmp_path: Path, dirs: Dirs, monkeypatch: pytest.MonkeyPatch
-) -> AccessionRunGroup:
-    _collate(tmp_path, dirs, monkeypatch, UID_1, {"s1/a.json": '{"a": 1}'})
-    _collate(tmp_path, dirs, monkeypatch, UID_2, {"s1/b.json": '{"b": 2}'})
-    return _group(dirs)
+    return make_dirs(tmp_path)
 
 
 # check_primary_label -------------------------------------------------------------
@@ -373,138 +307,6 @@ def test_checked_combine_steps_pickle(tmp_path: Path) -> None:
         copy = pickle.loads(pickle.dumps(step))
         assert copy == step
         assert copy._checked
-
-
-# combine_accession_runs ------------------------------------------------------------
-
-
-def _combine(dirs: Dirs, **kwargs: ty.Any) -> list[str]:
-    options: dict[str, ty.Any] = dict(now=NOW)
-    options.update(kwargs)
-    return combine_accession_runs(
-        dirs.runs,
-        dirs.output,
-        dirs.errors,
-        timedelta(minutes=10),
-        "combined",
-        **options,
-    )
-
-
-def _delivered(dirs: Dirs) -> list[str]:
-    if not dirs.output.exists():
-        return []
-    return sorted(p.name for p in dirs.output.iterdir() if p.name != BUILD_NAME_DEFAULT)
-
-
-def test_combine_accession_runs_quiet_and_recent(
-    tmp_path: Path, dirs: Dirs, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    _two_runs_of_s1(tmp_path, dirs, monkeypatch)  # quiet since 01:30
-    _collate(tmp_path, dirs, monkeypatch, UID_3, {"s2/c.json": "{}"})  # 01:55, recent
-    assert _combine(dirs) == []
-    assert _delivered(dirs) == [f"{S1}_combined"]
-    assert [g.name for g in ListAccessionRuns(dirs.runs).act()] == [S2]
-    assert not any((dirs.output / BUILD_NAME_DEFAULT).iterdir())
-    # Later, s2 is quiet too
-    assert _combine(dirs, now=NOW + timedelta(minutes=10)) == []
-    assert _delivered(dirs) == sorted([f"{S1}_combined", f"{S2}_combined"])
-    assert ListAccessionRuns(dirs.runs).act() == []
-
-
-def test_combine_accession_runs_failed_group_moved_to_errors(
-    tmp_path: Path, dirs: Dirs, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    _collate(tmp_path, dirs, monkeypatch, UID_1, {"s1/a.json": '{"a": 1}'})
-    _collate(tmp_path, dirs, monkeypatch, UID_2, {"s1/a.json": '{"a": 2}'})
-    _collate(tmp_path, dirs, monkeypatch, UID_1.replace("a", "f"), {"s2/c.json": "{}"})
-    (error,) = _combine(dirs)
-    assert S1 in error
-    assert _delivered(dirs) == [f"{S2}_combined"]
-    (moved,) = dirs.errors.iterdir()
-    assert moved.name.startswith(f"{S1}_")
-    assert (moved / ERROR_MANIFEST).exists()
-    assert ListAccessionRuns(dirs.runs).act() == []
-
-
-def test_combine_refuses_a_hash_collision(
-    tmp_path: Path, dirs: Dirs, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Accession runs are grouped by their name, a hash of their labels. Two sessions
-    whose labels hashed to the same name would be merged, so a group whose labels differ
-    is refused and moved to the error directory"""
-    collided = "0" * 16
-    with pytest.MonkeyPatch.context() as patch:
-        # Every set of labels gets the same name, as a collision would give
-        patch.setattr(accession_module, "staged_name", lambda labels: collided)
-        _collate(tmp_path, dirs, monkeypatch, UID_1, {"s1/a.json": '{"a": 1}'})
-        _collate(tmp_path, dirs, monkeypatch, UID_2, {"s2/b.json": '{"b": 2}'})
-        (group,) = ListAccessionRuns(dirs.runs).act()
-        assert group.name == collided
-        with pytest.raises(ValueError, match="but have different labels"):
-            CombineAccessionRuns(dirs.errors).act(group)
-        (error,) = _combine(dirs)
-    assert "different labels" in error
-    assert _delivered(dirs) == []
-    (moved,) = dirs.errors.iterdir()
-    assert moved.name.startswith(f"{collided}_")
-
-
-def test_combine_accession_runs_raise_errors(
-    tmp_path: Path, dirs: Dirs, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    _collate(tmp_path, dirs, monkeypatch, UID_1, {"s1/a.json": '{"a": 1}'})
-    _collate(tmp_path, dirs, monkeypatch, UID_2, {"s1/a.json": '{"a": 2}'})
-    with pytest.raises(Exception):
-        _combine(dirs, raise_errors=True)
-    assert len(list(dirs.errors.iterdir())) == 1
-    assert not any((dirs.output / BUILD_NAME_DEFAULT).iterdir())
-
-
-def test_combine_accession_runs_nothing_quiet_creates_nothing(
-    tmp_path: Path, dirs: Dirs, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    _collate(tmp_path, dirs, monkeypatch, UID_3, {"s1/a.json": "{}"})
-    assert _combine(dirs) == []
-    assert not dirs.output.exists()
-    assert not dirs.errors.exists()
-
-
-def test_combine_accession_runs_arrival_during_combine_waits(
-    tmp_path: Path, dirs: Dirs, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """An accession run delivered after the listing is left for the next combine"""
-    _two_runs_of_s1(tmp_path, dirs, monkeypatch)
-    real_act = ListAccessionRuns.act
-    late = "20261126015900_dddddd"
-
-    def list_then_deliver(self: ListAccessionRuns) -> list[AccessionRunGroup]:
-        groups = real_act(self)
-        # _collate undoes the monkeypatches, so only this listing delivers late
-        _collate(tmp_path, dirs, monkeypatch, late, {"s1/z.json": "{}"})
-        return groups
-
-    monkeypatch.setattr(ListAccessionRuns, "act", list_then_deliver)
-    assert _combine(dirs) == []
-    assert _delivered(dirs) == [f"{S1}_combined"]
-    (left,) = ListAccessionRuns(dirs.runs).act()
-    assert [d.name for d in left.run_dirs] == [f"{S1}_{late}"]
-
-
-def test_combine_accession_runs_bad_arguments_change_nothing(
-    tmp_path: Path, dirs: Dirs, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    group = _two_runs_of_s1(tmp_path, dirs, monkeypatch)
-    with pytest.raises(ValueError, match="Primary label"):
-        combine_accession_runs(
-            dirs.runs, dirs.output, dirs.errors, timedelta(0), "a_b", now=NOW
-        )
-    with pytest.raises(ValueError, match="negative"):
-        combine_accession_runs(
-            dirs.runs, dirs.output, dirs.errors, timedelta(-1), "combined", now=NOW
-        )
-    assert all(d.exists() for d in group.run_dirs)
-    assert not dirs.output.exists()
 
 
 def test_combine_accessions_keeps_the_metadata_collate_saved(

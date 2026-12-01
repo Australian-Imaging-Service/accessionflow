@@ -142,7 +142,7 @@ the pickle and retry contract tests, an extension of the CLI snapshot test, and 
 
 ## Phase 1b: Accession runs and the combine API
 
-Status: In progress (2026-12-01): A1 to A3 are done. The next step, before Phase 2.
+Status: In progress (2026-12-01): A1 to A4 are done. The next step, before Phase 2.
 
 Collate has two parts: a run of one batch of files into **accession runs**, each
 delivered to the accession-runs directory as `<name>_<run_uid>`; and **combining** the
@@ -206,7 +206,9 @@ Decided when it was planned:
 
   The functions they replace go (the Python API isn't under the contract), and their
   tests in `api/tests/collate/test_combine.py` call the steps.
-- **A4. The combine API entry, `accessionflow/api/combine_accession_api.py`.**
+- **A4. The combine API entry, `accessionflow/api/combine_accession_api.py`.** Done
+  (2026-12-01), recorded in [`CHANGELOG.md`](CHANGELOG.md) (Removed and Step API). The
+  tests' shared helpers are in `api/tests/collate/runs.py`.
   `combine_accession_runs(runs_dir, output_dir, error_dir, quiet_period, primary_label,
   *, on_resource_clash, copy_mode, now, raise_errors) -> list[str]` moves here from
   `api/collate/composites.py`. It makes the steps and checks every one; if any group is
@@ -226,8 +228,10 @@ Decided when it was planned:
 - **A3 (settled):** listing and selecting stay two steps, `ListAccessionRuns` and
   `SelectQuietGroups`: each is small and testable on its own, and a flow runs both once
   per combine run before mapping a task over the quiet groups.
-- **A4:** should combining become its own CLI stage (e.g. `combine`) later, so it can run
-  on a different schedule from `collate folder`? If so, after Phase 2.
+- **A4 (settled):** combining doesn't become its own CLI stage now: `collate folder`
+  calls `combine_accession_runs` after each run, as before, and a flow can already
+  schedule the two entries separately. A separate `combine` command is a Phase 10 item,
+  if the flows repository shows it's needed.
 
 ## Phase 2: Collate step API hand-off
 
@@ -396,6 +400,8 @@ Status: Planned.
 - Rewrite the "Python API" and "Data that is already staged" sections of `MIGRATING.md`
   for the step API and any changes to the staging layout.
 - Remove any internal helpers that are no longer used.
+- Consider a separate `combine` CLI stage, running `combine_accession_runs` on its own
+  schedule, if the flows repository shows it's needed (Phase 1b, A4).
 - Update the user docs of `collate folder` (`docs/source/sources/folder.rst`,
   `docs/source/concepts.rst`) for the rest of Phase 1: `--primary-label`, the combiner
   and `--wait-period` as its quiet period, and the directories it writes (`__runs__`,

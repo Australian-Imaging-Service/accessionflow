@@ -811,6 +811,8 @@ contract, so each entry says "CLI unchanged".
 
 ### Removed
 
+- 2026-12-01, Phase 1b, A4: the `combine_accession_runs` export of
+  `accessionflow.api.collate` (and `api/collate/composites.py`), moved (see Step API).
 - 2026-12-01, Phase 1b, A3: the combine functions `list_accession_runs`,
   `select_quiet_groups`, `combine_accessions`, `deliver_combined` and `abandon_group`,
   replaced by `Step` classes (see Step API).
@@ -1515,6 +1517,16 @@ left for the next combine.
 `helpers/tests/test_run_uid.py` and `model/tests/test_labels.py`.
 
 #### Dated entries
+
+- 2026-12-01, Phase 1b, A4: the combine API entry, `combine_accession_runs`, moves
+  from `api/collate/composites.py` to its own module,
+  `accessionflow/api/combine_accession_api.py`, and is exported from
+  `accessionflow.api`, beside `label` and the other stage entries. Its signature and
+  behaviour are unchanged. The combine steps stay in `accessionflow.api.collate`. Its
+  tests are in `api/tests/test_combine_accession_api.py`, the step tests stay in
+  `api/tests/collate/test_combine.py`, and their shared helpers are in
+  `api/tests/collate/runs.py`. No separate `combine` CLI stage (A4's open question).
+  CLI unchanged.
 
 - 2026-12-01, Phase 1b, A3: the combine steps are `Step` classes, in
   `accessionflow.api.collate` (`api/collate/combine.py`), each checked before anything

@@ -14,7 +14,7 @@ Sources
 
 .. autofunction:: accessionflow.sources.orthanc.api.collate
 
-.. autofunction:: accessionflow.api.collate.combine_accession_runs
+.. autofunction:: accessionflow.api.combine_accession_runs
 
 
 Stages

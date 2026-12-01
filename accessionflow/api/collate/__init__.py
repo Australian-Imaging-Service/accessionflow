@@ -46,7 +46,6 @@ from .composites import (
     BuildFilesets,
     ClassifiedFilesets,
     MoveAccessions,
-    combine_accession_runs,
 )
 from .discover import list_input_files, list_source_roots
 from .group import (
@@ -130,5 +129,4 @@ __all__ = [
     "ListAccessionRuns",
     "ReserveBuildDir",
     "SelectQuietGroups",
-    "combine_accession_runs",
 ]
