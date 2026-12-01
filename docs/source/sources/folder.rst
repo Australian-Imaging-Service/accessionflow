@@ -46,9 +46,22 @@ Collating is done in two parts, so that the data of a session that arrives over 
 2. **Combining.** After each run, the accession runs of each session that has had no
    new accession run for ``--wait-period`` seconds (its quiet period; 0, the default,
    combines them at once) are combined into one accession in ``OUTPUT_DIR``, named
-   ``<name>_<primary-label>`` (``--primary-label``, ``combined`` by default), and the
-   accession runs are removed. Only these combined accessions are seen by the later
-   stages and the stores.
+   ``<name>_<primary-label>`` (``--primary-label``, ``combined`` by default). A
+   metadata-only copy of each is kept in the metadata store, ``--metadata-store`` (by
+   default ``OUTPUT_DIR/__metadata_store__``), as ``<name>``, and the accession runs are
+   removed. Only the combined accessions are seen by the later stages and the stores.
+
+**The metadata store** holds the *skeleton* of each accession delivered to
+``OUTPUT_DIR``: its own ``__METADATA__.json`` (and ``__FIELDS__.json``) and each
+acquisition's ``__METADATA__.json``, but none of its data, the same skeleton that
+``--unlink-source keep-metadata`` leaves (see :ref:`concepts-unlink-source`). A copy is
+named by the hash of the labels alone, so it can be found by its labels like any staged
+accession (see :ref:`concepts-finding-by-labels`), and a later combine of the same
+session replaces it. A copy is built in the store's own ``__build__`` directory and
+renamed into place, so it is never seen half-written. The copies stay after the later
+stages have consumed the delivered accessions, so that secondary files that can't be
+labelled on their own (e.g. raw PET list-mode files) can be matched to their session
+later. ``attach`` doesn't read the store yet.
 
 What can't be delivered is kept, never deleted:
 
@@ -59,7 +72,9 @@ What can't be delivered is kept, never deleted:
   saying why each file was left
 * the files of a run that failed as a whole, and the accession runs of a session that
   couldn't be combined, e.g. because two of them disagree, are moved to ``--error-dir``
-  (by default ``OUTPUT_DIR/__error__``), with an ``error.json`` recording the error
+  (by default ``OUTPUT_DIR/__error__``), with an ``error.json`` recording the error. So
+  are the accession runs of a session whose metadata couldn't be stored, though its
+  combined accession stays delivered
 
 .. code-block:: text
 
@@ -67,6 +82,8 @@ What can't be delivered is kept, never deleted:
         6ccca774af6dd3be_combined/            # a combined accession, for the later stages
         __runs__/                             # accession runs, waiting to be combined
             3f9a0c1d2e4b5a67_20261125073856_a3f09c/
+        __metadata_store__/                   # metadata-only copies of the accessions
+            6ccca774af6dd3be/
         __processing__/                       # a run's claimed files, while it runs
         __unprocessed__/<run-uid>/            # files a run couldn't deliver
         __error__/                            # failed runs and groups of accession runs

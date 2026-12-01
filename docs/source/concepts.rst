@@ -114,7 +114,8 @@ labelled (see :ref:`concepts-labels`), it is named by a hash of its labels, foll
 a suffix: ``<name>_combined`` for an accession that ``collate folder`` has combined (its
 primary label, ``--primary-label``), ``<name>_<run-uid>`` for one collate run's
 accession in the accession-runs directory (see :ref:`source-folder-accession-runs`), or
-``<name>`` alone from ``label xnat``.
+``<name>`` alone from ``label xnat``, as for an accession's metadata-only copy in the
+metadata store of ``collate folder`` (see :ref:`source-folder-accession-runs`).
 ``<name>`` is the first 16 hex characters of the SHA-256 of
 ``<project>.<subject>.<session>``, e.g. ``6ccca774af6dd3be``. The labels themselves are
 saved only in the accession's ``__METADATA__.json``, under ``__labels__``. So the name
@@ -268,7 +269,9 @@ a directory that *AccessionFlow* wrote:
     * ``keep-metadata`` removes only the files inside the loaded resource directories,
       leaving the accession's and acquisitions' ``__METADATA__.json`` behind. This
       metadata-only *skeleton* is enough for ``attach`` to add files that turn up late,
-      after the data itself has moved on (see :doc:`stages/attach`).
+      after the data itself has moved on (see :doc:`stages/attach`). ``collate folder``
+      keeps the same skeleton of each accession it delivers in its metadata store (see
+      :ref:`source-folder-accession-runs`).
 
 The files to remove are recorded when the accession is loaded, so a file that arrives
 while the stage is running stays for its next run, and a resource directory that arrives
