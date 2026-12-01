@@ -10,8 +10,9 @@ subject and session from its metadata (``--project``, ``--subject`` and ``--sess
 named and defaulted as in ``label xnat``, with ``--scan`` and
 ``--constant-project-id``), whatever store it is going to, and writes it to
 ``OUTPUT_DIR`` as ``<name>_combined`` once it has had no new data for
-``--wait-period`` seconds, where ``<name>`` is a hash of its project, subject and
-session (see :ref:`concepts-staging` for the layout, and
+``--wait-period`` seconds (see :ref:`source-folder-accession-runs`), where ``<name>`` is
+a hash of its project, subject and session (see :ref:`concepts-staging` for the layout,
+and
 :ref:`concepts-finding-by-labels`). It doesn't need the ``label`` stage.
 
 .. code-block:: console
@@ -24,6 +25,56 @@ session (see :ref:`concepts-staging` for the layout, and
 
 The input files are always consumed: each one is moved out of ``INPUT_PATHS`` when it
 is collated. ``--unlink-source`` is deprecated and has no effect.
+
+
+.. _source-folder-accession-runs:
+
+Accession runs and combining
+----------------------------
+
+Collating is done in two parts, so that the data of a session that arrives over a while
+(e.g. a scanner sending its series one by one) still ends up in one accession:
+
+1. **A run.** Each run of ``collate folder`` (once, or every ``--loop`` seconds) lists
+   the files in ``INPUT_PATHS`` and claims them, moving them into its own directory in
+   ``--working-dir`` (by default ``OUTPUT_DIR/__processing__``), so files that arrive
+   while it runs are left for the next run. It collates the claimed files into
+   accessions and delivers each one to the accession-runs directory, ``--runs-dir`` (by
+   default ``OUTPUT_DIR/__runs__``), as an *accession run* named
+   ``<name>_<run-uid>``. The run UID is the time of the run and six random hex
+   characters, e.g. ``20261125073856_a3f09c``.
+2. **Combining.** After each run, the accession runs of each session that has had no
+   new accession run for ``--wait-period`` seconds (its quiet period; 0, the default,
+   combines them at once) are combined into one accession in ``OUTPUT_DIR``, named
+   ``<name>_<primary-label>`` (``--primary-label``, ``combined`` by default), and the
+   accession runs are removed. Only these combined accessions are seen by the later
+   stages and the stores.
+
+What can't be delivered is kept, never deleted:
+
+* files that no ``--datatype`` recognised (and ``--allow-unrecognised`` let through),
+  files of an ``--ignore-datatype``, and the files of an accession that failed, e.g.
+  one that couldn't be labelled, are moved to ``--unprocessed-dir`` (by default
+  ``OUTPUT_DIR/__unprocessed__``), in a directory per run with an ``unprocessed.json``
+  saying why each file was left
+* the files of a run that failed as a whole, and the accession runs of a session that
+  couldn't be combined, e.g. because two of them disagree, are moved to ``--error-dir``
+  (by default ``OUTPUT_DIR/__error__``), with an ``error.json`` recording the error
+
+.. code-block:: text
+
+    OUTPUT_DIR/
+        6ccca774af6dd3be_combined/            # a combined accession, for the later stages
+        __runs__/                             # accession runs, waiting to be combined
+            3f9a0c1d2e4b5a67_20261125073856_a3f09c/
+        __processing__/                       # a run's claimed files, while it runs
+        __unprocessed__/<run-uid>/            # files a run couldn't deliver
+        __error__/                            # failed runs and groups of accession runs
+        __build__/                            # accessions being built
+
+The directories whose names start with ``__`` are skipped by the later stages. From
+Python, the two parts are ``accessionflow.sources.folder.api.collate_accession_run``
+and ``accessionflow.api.combine_accession_runs`` (see :doc:`/reference/api`).
 
 
 .. _source-folder-grouping:

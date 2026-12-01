@@ -7,8 +7,13 @@ The following functions mirror the command-line tools, and can be called from a 
 workflow to run the same stages (see :doc:`/developer/data_model`).
 
 
-Sources
+Collate
 ~~~~~~~
+
+Collating is a run per source, which delivers accession runs, then combining the
+accession runs of each session into one accession (see
+:ref:`source-folder-accession-runs`). The Orthanc source's ``collate`` is renamed, as
+the folder source's was, when it moves onto the same steps.
 
 .. autofunction:: accessionflow.sources.folder.api.collate_accession_run
 

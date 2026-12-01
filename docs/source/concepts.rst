@@ -113,7 +113,8 @@ DICOM ``StudyInstanceUID``), and its acquisitions have no description yet. Once
 labelled (see :ref:`concepts-labels`), it is named by a hash of its labels, followed by
 a suffix: ``<name>_combined`` for an accession that ``collate folder`` has combined (its
 primary label, ``--primary-label``), ``<name>_<run-uid>`` for one collate run's
-accession in the accession-runs directory, or ``<name>`` alone from ``label xnat``.
+accession in the accession-runs directory (see :ref:`source-folder-accession-runs`), or
+``<name>`` alone from ``label xnat``.
 ``<name>`` is the first 16 hex characters of the SHA-256 of
 ``<project>.<subject>.<session>``, e.g. ``6ccca774af6dd3be``. The labels themselves are
 saved only in the accession's ``__METADATA__.json``, under ``__labels__``. So the name

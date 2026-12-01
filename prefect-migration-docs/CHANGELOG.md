@@ -280,6 +280,14 @@ contract, so each entry says "CLI unchanged".
 
 ### Changed
 
+- 2026-12-01, Phase 1b, A5, documents: `docs/source/sources/folder.rst` has a new
+  section, "Accession runs and combining": a run claims the files into
+  `--working-dir`, delivers accession runs `<name>_<run-uid>` to `--runs-dir`, and the
+  accession runs of each session quiet for `--wait-period` are combined into
+  `<name>_<primary-label>`; what goes to `--unprocessed-dir` and `--error-dir`; and the
+  two Python entries. `concepts.rst` links to it, and the API reference's "Sources"
+  section is now "Collate", with the two entries. This took over a Phase 10 item. Phase
+  1b is done, and its record moved here from `ROADMAP.md`. CLI unchanged. PR: pending.
 - 2026-12-01, Phase 1b, A2: the help of `collate folder` and the user docs say
   "accession run" for what a collate run delivers, in place of "run accession", and
   "accession-runs directory". No option changed: the `__runs__` directory,
@@ -2351,3 +2359,102 @@ own phase, starting with collate in Phase 1:
   `accessionflow/api/staging.py`
 - in its CLI command, `run_on_interval` and `log_stage_summary` from
   `accessionflow/cli/runner.py`, keeping `cli/tests/test_loop_interval.py` green
+
+## Phase 1b: Accession runs and the combine API
+
+Moved from [`ROADMAP.md`](ROADMAP.md) when Phase 1b was done (2026-12-01), as the record
+of its design and its steps. The entries above record each change as it was made.
+
+Status: **Done** (2026-12-01): A1 to A5.
+
+Collate has two parts: a run of one batch of files into **accession runs**, each
+delivered to the accession-runs directory as `<name>_<run_uid>`; and **combining** the
+accession runs of each session, once no new one has arrived for a quiet period, into one
+accession in the output directory, `<name>_<primary_label>`. Today the first is the
+folder source's `sources/folder/api/collate_api.py::collate()`, and the second is
+`combine_run_accessions`, a composite tucked into `api/collate/composites.py` and built
+from plain functions in `api/collate/combine.py`, under the name "run accessions". This
+step gives each part its own API entry, named for what it does, makes the combine steps
+`Step` classes like the collate steps (principle 12), and names them consistently,
+"accession run". Phase 2 then hands off both entries.
+
+Decided when it was planned:
+
+- Only the folder source's `collate_api.py` is renamed. Orthanc's is renamed in Phase 3,
+  when it moves onto the same steps.
+- The combine entry is in the core, `accessionflow/api/`, since combining is
+  source-agnostic: it reads the accession-runs directory, which another source can
+  deliver to.
+- "Accession run" is used throughout, but the `__runs__` directory
+  (`RUNS_NAME_DEFAULT`), `--runs-dir` and `ACFLOW_RUNS_DIR` keep their names (CLI
+  contract, principle 11).
+
+**Steps.** Each one is reviewed and recorded on its own, and leaves the tests passing:
+
+- **A1. Rename the folder collate entry.** Done (2026-12-01), recorded in
+  [`CHANGELOG.md`](CHANGELOG.md) (Removed and Step API).
+  `sources/folder/api/collate_api.py` becomes `collate_accession_run.py`, and its
+  `collate()` becomes `collate_accession_run()`. `sources/folder/api/__init__.py`, the
+  folder `collate_cli.py`, the tests that import it (e.g.
+  `sources/folder/tests/test_collate.py`), the docstrings that cite it,
+  `docs/source/reference/api.rst` and the comment in `api/label_api.py` follow.
+  Orthanc's `collate_api.py` is unchanged until Phase 3.
+- **A2. "Accession run" throughout.** Done (2026-12-01), recorded in
+  [`CHANGELOG.md`](CHANGELOG.md) (Changed, Removed and Step API).
+  `RunAccessionGroup` becomes `AccessionRunGroup`,
+  `list_run_accessions` `list_accession_runs`, `remove_run_accessions`
+  `remove_accession_runs`, and `combine_run_accessions` `combine_accession_runs`.
+  Docstrings, log messages, the help of `collate folder` (`--runs-dir`,
+  `--wait-period`) and the user docs say "accession run". The CLI contract test must
+  still pass.
+- **A3. The combine steps as `Step` classes** (`api/collate/combine.py`), each checking
+  its configuration before anything is changed. Done (2026-12-01), recorded in
+  [`CHANGELOG.md`](CHANGELOG.md) (Removed and Step API). The composite in
+  `api/collate/composites.py` already uses them, with the `ExitStack` pattern, for A4
+  to move:
+  - `ListAccessionRuns(runs_dir)`: `act() -> list[AccessionRunGroup]` (today's
+    `list_accession_runs`)
+  - `SelectQuietGroups(quiet_period)`: its check refuses a negative quiet period;
+    `act(groups, now=None)`
+  - `ReserveBuildDir(output_dir)`: `act() -> (run_uid, build_dir)`, reserving the
+    combine run's UID by its build directory (`reserve_run_uid`); `clean_up(build_dir)`
+    removes it (`remove_build_dir`)
+  - `CombineAccessionRuns(on_resource_clash, error_dir)`: `act(group) -> Accession`
+    (today's `combine_accessions`); `clean_up(group, run_uid, error=...)` moves a group
+    that failed to `<error_dir>/<name>_<run_uid>/` (today's `abandon_group`), as
+    `ClaimInputFiles.clean_up` absorbed `AbandonClaim`
+  - `DeliverCombined(output_dir, primary_label, copy_mode)`: its check is
+    `check_primary_label`; `act(accession, group, build_dir) -> Path`
+  - `remove_accession_runs(group)` stays a function, as it has no configuration
+
+  The functions they replace go (the Python API isn't under the contract), and their
+  tests in `api/tests/collate/test_combine.py` call the steps.
+- **A4. The combine API entry, `accessionflow/api/combine_accession_api.py`.** Done
+  (2026-12-01), recorded in the entries above (Removed and Step API). The
+  tests' shared helpers are in `api/tests/collate/runs.py`.
+  `combine_accession_runs(runs_dir, output_dir, error_dir, quiet_period, primary_label,
+  *, on_resource_clash, copy_mode, now, raise_errors) -> list[str]` moves here from
+  `api/collate/composites.py`. It makes the steps and checks every one; if any group is
+  quiet, it reserves the build directory and registers its clean-up on an `ExitStack`;
+  then it combines, delivers and removes each group with `for_each_accession`, each
+  group in its own `ExitStack` with `CombineAccessionRuns.clean_up` registered before it
+  acts. It is exported from `accessionflow.api`, and the folder `collate_cli.py` calls
+  it after `collate_accession_run`, as now. Its composite tests move to
+  `api/tests/test_combine_accession_api.py`.
+- **A5. Docs.** Done (2026-12-01), recorded in the entries above
+  (Changed). It also took over Phase 10's item to document `collate folder`'s
+  combiner, quiet period and directories: `docs/source/sources/folder.rst`, "Accession
+  runs and combining". `docs/source/reference/api.rst` documents the two entries; the user docs
+  (`docs/source/sources/folder.rst`, `docs/source/concepts.rst`) say "accession runs";
+  [`CHANGELOG.md`](CHANGELOG.md) gets Step API and Removed entries; and Phase 2's export
+  bullet adds `combine_accession_api` and the combine steps.
+
+**Open questions**, each settled in the step named:
+
+- **A3 (settled):** listing and selecting stay two steps, `ListAccessionRuns` and
+  `SelectQuietGroups`: each is small and testable on its own, and a flow runs both once
+  per combine run before mapping a task over the quiet groups.
+- **A4 (settled):** combining doesn't become its own CLI stage now: `collate folder`
+  calls `combine_accession_runs` after each run, as before, and a flow can already
+  schedule the two entries separately. A separate `combine` command is a Phase 10 item,
+  if the flows repository shows it's needed.
