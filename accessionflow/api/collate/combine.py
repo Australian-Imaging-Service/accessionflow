@@ -1,13 +1,13 @@
-"""Combining the run accessions of a session into one accession, once no new run
-accession has arrived for it for a quiet period (see ``prefect-migration-docs/CHANGELOG.md``,
+"""Combining the accession runs of a session into one accession, once no new accession
+run has arrived for it for a quiet period (see ``prefect-migration-docs/CHANGELOG.md``,
 Phase 1, Combine)
 
-Each collate run delivers a run accession per project.subject.session it found files
-for, named ``<name>_<run_uid>`` (the name is a hash of its labels), into a run-accessions
-directory. The combiner groups
-them by their labels, and once a group's newest run accession is older than the quiet
-period, it combines the group into one accession, ``<name>_<primary_label>``, in the
-output directory, and removes the run accessions.
+Each collate run delivers an accession run per project.subject.session it found files
+for, named ``<name>_<run_uid>`` (the name is a hash of its labels), into an
+accession-runs directory. The combiner groups them by their labels, and once a group's
+newest accession run is older than the quiet period, it combines the group into one
+accession, ``<name>_<primary_label>``, in the output directory, and removes the
+accession runs.
 """
 
 import json
@@ -35,29 +35,29 @@ from .claim import write_error_record
 __all__ = [
     "COMBINED_FROM_KEY",
     "RUNS_NAME_DEFAULT",
-    "RunAccessionGroup",
+    "AccessionRunGroup",
     "abandon_group",
     "check_primary_label",
     "combine_accessions",
     "deliver_combined",
-    "list_run_accessions",
-    "remove_run_accessions",
+    "list_accession_runs",
+    "remove_accession_runs",
     "select_quiet_groups",
 ]
 
-# The metadata key a combined accession records the names of its run accessions under
+# The metadata key a combined accession records the names of its accession runs under
 COMBINED_FROM_KEY = "__combined_from__"
 
-# The subdirectory of the output directory that the CLI delivers the run accessions to
+# The subdirectory of the output directory that the CLI delivers the accession runs to
 # by default, for the combiner. Later stages don't see it, because list_session_dirs
 # skips directories whose names start with '__'
 RUNS_NAME_DEFAULT = "__runs__"
 
 
 @attrs.frozen
-class RunAccessionGroup:
-    """The run accessions of one project.subject.session, as listed by
-    `list_run_accessions`. The unit a flow maps the combine over
+class AccessionRunGroup:
+    """The accession runs of one project.subject.session, as listed by
+    `list_accession_runs`. The unit a flow maps the combine over
 
     Attributes
     ----------
@@ -65,9 +65,9 @@ class RunAccessionGroup:
         their staged name, a hash of their labels (`staged_name`), e.g.
         ``3f9a0c1d2e4b5a67``
     run_dirs : tuple[Path, ...]
-        the run accessions' directories, oldest first
+        the accession runs' directories, oldest first
     newest : datetime
-        the time of the newest run accession's run UID, in UTC
+        the time of the newest accession run's run UID, in UTC
     """
 
     name: str
@@ -84,7 +84,7 @@ def check_primary_label(primary_label: str) -> None:
     ValueError
         if it isn't letters, digits and '-' (starting with a letter or digit), so that
         it can't be confused with the labels, or if it is in the form of a run UID, so
-        that a combined accession can't be taken for a run accession
+        that a combined accession can't be taken for an accession run
     """
     if not PRIMARY_LABEL_RE.fullmatch(primary_label):
         raise ValueError(
@@ -97,11 +97,11 @@ def check_primary_label(primary_label: str) -> None:
         )
 
 
-def list_run_accessions(runs_dir: Path) -> list[RunAccessionGroup]:
-    """Lists the run accessions in the run-accessions directory, grouped by their
+def list_accession_runs(runs_dir: Path) -> list[AccessionRunGroup]:
+    """Lists the accession runs in the accession-runs directory, grouped by their
     labels
 
-    A run accession is a directory named ``<name>_<run_uid>``, where the name is a hash
+    An accession run is a directory named ``<name>_<run_uid>``, where the name is a hash
     of its labels (`staged_name`). Hidden directories,
     directories whose names start with ``__`` (e.g. the build directories), and any
     other entries are skipped.
@@ -109,12 +109,12 @@ def list_run_accessions(runs_dir: Path) -> list[RunAccessionGroup]:
     Parameters
     ----------
     runs_dir : Path
-        the run-accessions directory, which collate delivers to
+        the accession-runs directory, which collate delivers to
 
     Returns
     -------
-    list[RunAccessionGroup]
-        a group per labels, sorted by name, each with its run accessions oldest first.
+    list[AccessionRunGroup]
+        a group per labels, sorted by name, each with its accession runs oldest first.
         Empty if the directory doesn't exist
     """
     runs_dir = Path(runs_dir)
@@ -129,14 +129,14 @@ def list_run_accessions(runs_dir: Path) -> list[RunAccessionGroup]:
         except ValueError:
             run_uid = None
         if run_uid is None or not RUN_UID_RE.fullmatch(run_uid):
-            logger.debug("Skipping '%s', which isn't a run accession", entry)
+            logger.debug("Skipping '%s', which isn't an accession run", entry)
             continue
         by_name.setdefault(name, []).append((run_uid_time(run_uid), entry))
     groups = []
     for name, runs in sorted(by_name.items()):
         runs.sort()
         groups.append(
-            RunAccessionGroup(
+            AccessionRunGroup(
                 name=name, run_dirs=[p for _, p in runs], newest=runs[-1][0]
             )
         )
@@ -144,28 +144,28 @@ def list_run_accessions(runs_dir: Path) -> list[RunAccessionGroup]:
 
 
 def select_quiet_groups(
-    groups: ty.Sequence[RunAccessionGroup],
+    groups: ty.Sequence[AccessionRunGroup],
     quiet_period: timedelta,
     now: datetime | None = None,
-) -> list[RunAccessionGroup]:
-    """Selects the groups that have had no new run accession for the quiet period
+) -> list[AccessionRunGroup]:
+    """Selects the groups that have had no new accession run for the quiet period
 
-    The time of a run accession is the time in its run UID, when its collate run
+    The time of an accession run is the time in its run UID, when its collate run
     started, not a file's modification time, so it doesn't depend on the file system,
     and a retried delivery doesn't reset it.
 
     Parameters
     ----------
-    groups : Sequence[RunAccessionGroup]
-        the groups, from `list_run_accessions`
+    groups : Sequence[AccessionRunGroup]
+        the groups, from `list_accession_runs`
     quiet_period : timedelta
-        how long a group must have had no new run accession
+        how long a group must have had no new accession run
     now : datetime, optional
         the current time, by default now. A naive time is taken as local time
 
     Returns
     -------
-    list[RunAccessionGroup]
+    list[AccessionRunGroup]
         the quiet groups, in the same order
     """
     now = datetime.now(UTC) if now is None else now.astimezone(UTC)
@@ -174,51 +174,51 @@ def select_quiet_groups(
 
 
 def combine_accessions(
-    group: RunAccessionGroup,
+    group: AccessionRunGroup,
     on_resource_clash: OnResourceClash | ty.Sequence[ClashSpec] = "error",
 ) -> Accession:
-    """Combines a group's run accessions into one accession, in memory
+    """Combines a group's accession runs into one accession, in memory
 
-    The combined accession starts from the oldest run accession's labels, UID and
-    fields, and has no run UID. The resources of every run accession are added
+    The combined accession starts from the oldest accession run's labels, UID and
+    fields, and has no run UID. The resources of every accession run are added
     to it in turn, oldest first (`Accession.add_resource`), so a resource that is
     identical to one already added (the same checksums) is skipped, and any other clash
-    is resolved by ``on_resource_clash``. The names of the run accessions are recorded
+    is resolved by ``on_resource_clash``. The names of the accession runs are recorded
     in its metadata, under `COMBINED_FROM_KEY`.
 
     The metadata each level holds of its own (e.g. from a metadata table), rather than
-    collated from the level below it, is carried over. A key that two run accessions
+    collated from the level below it, is carried over. A key that two accession runs
     give different values is an error, as are different fields.
 
     Parameters
     ----------
-    group : RunAccessionGroup
+    group : AccessionRunGroup
         the group to combine, from `select_quiet_groups`
     on_resource_clash : OnResourceClash | Sequence[ClashSpec], optional
-        what to do when two run accessions have a different resource in the same
+        what to do when two accession runs have a different resource in the same
         acquisition under the same name, by default "error"
 
     Returns
     -------
     Accession
-        the combined accession, whose resources are still in the run accessions
+        the combined accession, whose resources are still in the accession runs
 
     Raises
     ------
     ValueError
-        if the run accessions' own metadata or fields conflict, or a
+        if the accession runs' own metadata or fields conflict, or a
         resource clash is an error under ``on_resource_clash``
     """
-    run_accessions = [Accession.load(d) for d in group.run_dirs]
-    for accession in run_accessions:
+    accession_runs = [Accession.load(d) for d in group.run_dirs]
+    for accession in accession_runs:
         _use_saved_metadata(accession)
-    oldest = run_accessions[0]
-    # The run accessions share a name, a hash of their labels, so different labels
+    oldest = accession_runs[0]
+    # The accession runs share a name, a hash of their labels, so different labels
     # would be a collision of the hash
-    for run_dir, accession in zip(group.run_dirs, run_accessions):
+    for run_dir, accession in zip(group.run_dirs, accession_runs):
         if accession.labels != oldest.labels:
             raise ValueError(
-                f"Run accessions '{group.run_dirs[0].name}' and '{run_dir.name}' share "
+                f"Accession runs '{group.run_dirs[0].name}' and '{run_dir.name}' share "
                 f"the name '{group.name}' but have different labels"
             )
     combined = oldest.new_empty()
@@ -228,7 +228,7 @@ def combine_accessions(
     # theirs (Metadata reads its collated values once)
     accession_metadata: dict[str, ty.Any] = {}
     acquisition_metadata: dict[str, dict[str, ty.Any]] = {}
-    for run_dir, accession in zip(group.run_dirs, run_accessions):
+    for run_dir, accession in zip(group.run_dirs, accession_runs):
         _merge_into(combined.fields, dict(accession.fields), "field", run_dir)
         _merge_into(
             accession_metadata,
@@ -260,8 +260,8 @@ def combine_accessions(
                 combined.session_resources[name] = resource
             elif existing.checksums != resource.checksums:
                 raise ValueError(
-                    f"Run accession '{run_dir.name}' has a different session resource "
-                    f"'{name}' from an earlier run accession"
+                    f"Accession run '{run_dir.name}' has a different session resource "
+                    f"'{name}' from an earlier accession run"
                 )
     for acquisition_id, own in acquisition_metadata.items():
         combined.acquisitions[acquisition_id].metadata.update(own)
@@ -271,7 +271,7 @@ def combine_accessions(
 
 
 def _use_saved_metadata(accession: Accession) -> None:
-    """Stops the files of a loaded run accession being read for metadata, so that its
+    """Stops the files of a loaded accession run being read for metadata, so that its
     resources' metadata is what collate saved. That already holds what was read from
     the files (``Metadata.save`` reads them first), unless their datatype was in
     ``dont_read_metadata``: reading them again would add the fields that it left out,
@@ -287,7 +287,7 @@ def _use_saved_metadata(accession: Accession) -> None:
 
 def deliver_combined(
     accession: Accession,
-    group: RunAccessionGroup,
+    group: AccessionRunGroup,
     build_dir: Path,
     output_dir: Path,
     primary_label: str,
@@ -299,14 +299,14 @@ def deliver_combined(
     An accession that is already in the output directory under that name is never
     changed: it raises, so that the group is moved to the error directory, unless it is
     this group's combined accession, delivered by an earlier attempt that failed before
-    `remove_run_accessions`. Then it is returned as it is, so a retry only removes the
-    run accessions.
+    `remove_accession_runs`. Then it is returned as it is, so a retry only removes the
+    accession runs.
 
     Parameters
     ----------
     accession : Accession
         the combined accession, from `combine_accessions`
-    group : RunAccessionGroup
+    group : AccessionRunGroup
         the group it was combined from
     build_dir : Path
         the combine run's build directory
@@ -336,23 +336,23 @@ def deliver_combined(
             )
             return dest
         raise FileExistsError(
-            f"'{dest}' is already in the output directory, so the run accessions of "
+            f"'{dest}' is already in the output directory, so the accession runs of "
             f"'{group.name}' weren't combined"
         )
     _, saved_dir = accession.save(Path(build_dir), copy_mode=copy_mode)
     # A rename never replaces a directory with contents, so an accession delivered at
     # the same moment by another combiner isn't overwritten
     saved_dir.rename(dest)
-    logger.info("Combined %s run accessions into '%s'", len(group.run_dirs), dest)
+    logger.info("Combined %s accession runs into '%s'", len(group.run_dirs), dest)
     return dest
 
 
-def remove_run_accessions(group: RunAccessionGroup) -> None:
-    """Deletes a group's run accessions, once their combined accession is delivered
+def remove_accession_runs(group: AccessionRunGroup) -> None:
+    """Deletes a group's accession runs, once their combined accession is delivered
 
     Parameters
     ----------
-    group : RunAccessionGroup
+    group : AccessionRunGroup
         the group, from `select_quiet_groups`
     """
     for run_dir in group.run_dirs:
@@ -361,17 +361,17 @@ def remove_run_accessions(group: RunAccessionGroup) -> None:
 
 
 def abandon_group(
-    group: RunAccessionGroup,
+    group: AccessionRunGroup,
     error_dir: Path,
     error: BaseException | str,
     run_uid: str,
 ) -> Path:
-    """Moves the run accessions of a group that couldn't be combined to
+    """Moves the accession runs of a group that couldn't be combined to
     ``<error_dir>/<name>_<run_uid>/``, with the error recorded in its ``error.json``
 
     Parameters
     ----------
-    group : RunAccessionGroup
+    group : AccessionRunGroup
         the group that failed
     error_dir : Path
         the directory the failed groups are moved to
@@ -391,7 +391,7 @@ def abandon_group(
         if run_dir.exists():
             shutil.move(run_dir, dest / run_dir.name)
     write_error_record(dest, error)
-    logger.error("Moved the run accessions of '%s' to '%s'", group.name, dest)
+    logger.error("Moved the accession runs of '%s' to '%s'", group.name, dest)
     return dest
 
 
@@ -420,15 +420,15 @@ def _merge_into(
     for key, value in values.items():
         if key in target and not _values_equal(target[key], value):
             raise ValueError(
-                f"Run accession '{run_dir.name}' has a different value for the {what} "
-                f"'{key}' ({value!r}) from an earlier run accession "
+                f"Accession run '{run_dir.name}' has a different value for the {what} "
+                f"'{key}' ({value!r}) from an earlier accession run "
                 f"({target[key]!r})"
             )
         target[key] = value
 
 
 def _combined_from(accession_dir: Path) -> list[str] | None:
-    """The run accessions a delivered combined accession was combined from"""
+    """The accession runs a delivered combined accession was combined from"""
     try:
         metadata = json.loads((accession_dir / Metadata.FNAME).read_text())
     except (FileNotFoundError, json.JSONDecodeError):

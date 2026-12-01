@@ -12,7 +12,7 @@ from accessionflow.api.collate import (
     RUNS_NAME_DEFAULT,
     UNPROCESSED_NAME_DEFAULT,
     check_primary_label,
-    combine_run_accessions,
+    combine_accession_runs,
     list_input_files,
     list_source_roots,
 )
@@ -50,10 +50,10 @@ from ..api.collate_accession_run import (
 DEFAULT_PRIMARY_LABEL = "combined"
 
 WAIT_PERIOD_HELP = (
-    "The number of seconds an accession must have had no new data for before its run "
-    "accessions are combined and delivered to OUTPUT_DIR. The files are collated on "
-    "every run, whether or not more are still arriving, into run accessions in the "
-    "run-accessions directory (--runs-dir) (ACFLOW_WAIT_PERIOD env. var)"
+    "The number of seconds an accession must have had no new data for before its "
+    "accession runs are combined and delivered to OUTPUT_DIR. The files are collated "
+    "on every run, whether or not more are still arriving, into accession runs in the "
+    "accession-runs directory (--runs-dir) (ACFLOW_WAIT_PERIOD env. var)"
 )
 
 
@@ -69,9 +69,10 @@ glob patterns that select the paths directly. The files collated are moved out o
 OUTPUT_DIR is the staging directory the accessions are delivered to, each in a directory
 named '<name>_<primary-label>', where the name is a hash of its project, subject and
 session (which are saved in its metadata, so the name holds no personal health
-information), by default with the primary label 'combined'. Each run delivers the accessions it collated to the run-accessions directory
-(--runs-dir), and an accession's run accessions are combined into one in OUTPUT_DIR once
-it has had no new data for --wait-period
+information), by default with the primary label 'combined'. Each run delivers the
+accessions it collated to the accession-runs directory (--runs-dir), as accession runs,
+and the accession runs of an accession are combined into one in OUTPUT_DIR once it has
+had no new data for --wait-period
 """,
 )
 @click.argument("input_paths", type=str, nargs=-1, envvar="ACFLOW_INPUT_PATHS")
@@ -356,7 +357,7 @@ it has had no new data for --wait-period
     default=None,
     envvar="ACFLOW_RUNS_DIR",
     help=(
-        "The directory each run delivers its run accessions to, "
+        "The directory each run delivers its accession runs to, "
         "'<name>_<run-uid>', by default "
         f"OUTPUT_DIR/{RUNS_NAME_DEFAULT} "
         "(ACFLOW_RUNS_DIR env. var)"
@@ -389,7 +390,7 @@ it has had no new data for --wait-period
     default=None,
     envvar="ACFLOW_ERROR_DIR",
     help=(
-        "The directory the files of a run that failed, and the run accessions of an "
+        "The directory the files of a run that failed, and the accession runs of an "
         "accession that couldn't be combined, are moved to, by default "
         f"OUTPUT_DIR/{ERROR_NAME_DEFAULT} (ACFLOW_ERROR_DIR env. var)"
     ),
@@ -501,7 +502,7 @@ def collate_cmd(
             conversion_map=conversion_map_from(conversions),
             raise_errors=raise_errors,
         )
-        errors += combine_run_accessions(
+        errors += combine_accession_runs(
             runs_dir,
             output_dir,
             error_dir,

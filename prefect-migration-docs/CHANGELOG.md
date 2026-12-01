@@ -280,6 +280,10 @@ contract, so each entry says "CLI unchanged".
 
 ### Changed
 
+- 2026-12-01, Phase 1b, A2: the help of `collate folder` and the user docs say
+  "accession run" for what a collate run delivers, in place of "run accession", and
+  "accession-runs directory". No option changed: the `__runs__` directory,
+  `--runs-dir` and `ACFLOW_RUNS_DIR` keep their names. CLI unchanged. PR: pending.
 - 2026-12-01, documents, `ROADMAP.md` only: adds Phase 1b, "Accession runs and the
   combine API" (steps A1–A5), the next step before Phase 2: the folder
   `collate_api.py` becomes `collate_accession_run.py`; "run accessions" become
@@ -807,6 +811,9 @@ contract, so each entry says "CLI unchanged".
 
 ### Removed
 
+- 2026-12-01, Phase 1b, A2: the names `RunAccessionGroup`, `list_run_accessions`,
+  `remove_run_accessions` and `combine_run_accessions`, renamed (see Step API), with no
+  aliases.
 - 2026-12-01, Phase 1b, A1: the `collate` export of `accessionflow.sources.folder.api`
   and its module `sources/folder/api/collate_api.py`, renamed (see Step API). Orthanc's
   `collate_api.py` is unchanged until Phase 3.
@@ -1505,6 +1512,13 @@ left for the next combine.
 `helpers/tests/test_run_uid.py` and `model/tests/test_labels.py`.
 
 #### Dated entries
+
+- 2026-12-01, Phase 1b, A2: "accession run" throughout, with no change in behaviour:
+  `RunAccessionGroup` becomes `AccessionRunGroup`, `list_run_accessions`
+  `list_accession_runs`, `remove_run_accessions` `remove_accession_runs`, and
+  `combine_run_accessions` `combine_accession_runs`, in `accessionflow.api.collate`.
+  Docstrings, log and error messages follow. `RUNS_NAME_DEFAULT` (`__runs__`) and the
+  `runs_dir` parameters keep their names.
 
 - 2026-12-01, Phase 1b, A1: the folder source's collate entry, which processes one
   accession run, is renamed for what it does:

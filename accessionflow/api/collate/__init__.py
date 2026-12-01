@@ -31,13 +31,13 @@ from .classify import (
 from .combine import (
     COMBINED_FROM_KEY,
     RUNS_NAME_DEFAULT,
-    RunAccessionGroup,
+    AccessionRunGroup,
     abandon_group,
     check_primary_label,
     combine_accessions,
     deliver_combined,
-    list_run_accessions,
-    remove_run_accessions,
+    list_accession_runs,
+    remove_accession_runs,
     select_quiet_groups,
 )
 from .composites import (
@@ -46,7 +46,7 @@ from .composites import (
     BuildFilesets,
     ClassifiedFilesets,
     MoveAccessions,
-    combine_run_accessions,
+    combine_accession_runs,
 )
 from .discover import list_input_files, list_source_roots
 from .group import (
@@ -122,13 +122,13 @@ __all__ = [
     "warn_if_hardlinks_unavailable",
     "COMBINED_FROM_KEY",
     "RUNS_NAME_DEFAULT",
-    "RunAccessionGroup",
+    "AccessionRunGroup",
     "abandon_group",
     "check_primary_label",
     "combine_accessions",
     "deliver_combined",
-    "list_run_accessions",
-    "remove_run_accessions",
+    "list_accession_runs",
+    "remove_accession_runs",
     "select_quiet_groups",
-    "combine_run_accessions",
+    "combine_accession_runs",
 ]

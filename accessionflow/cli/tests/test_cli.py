@@ -733,7 +733,7 @@ def test_stage_wait_period(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Each run delivers its run accessions at once, and the combiner delivers the
+    # Each run delivers its accession runs at once, and the combiner delivers the
     # combined accession once it has had no new data for the wait period
 
     sorted_dir = tmp_path / "sorted"

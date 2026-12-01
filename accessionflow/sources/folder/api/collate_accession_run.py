@@ -71,7 +71,7 @@ def collate_accession_run(
 ) -> list[str]:
     """Collates one accession run: the given files into labelled accessions, delivered
     to the output directory, the accession-runs directory, as ``<name>_<run_uid>``.
-    `combine_run_accessions` joins the runs of each session once it is quiet. Runs the
+    `combine_accession_runs` joins the runs of each session once it is quiet. Runs the
     collate steps in order (see
     ``prefect-migration-docs/CHANGELOG.md``, Phase 1, Composites)
 

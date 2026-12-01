@@ -71,7 +71,7 @@ def test_collate_folder_delivers_labelled_combined_accessions(tmp_path: Path) ->
     result = _run([str(inbox), str(out), *JSON_ARGS, *XNAT_ARGS, "--raise-errors"])
     assert result.exit_code == 0, result.output
     assert _names(out) == sorted([f"{S1}_combined", f"{S2}_combined"])
-    # The run accessions were combined, and the files consumed
+    # The accession runs were combined, and the files consumed
     assert _names(out / "__runs__") == []
     assert not list(inbox.rglob("*.json"))
 
@@ -84,9 +84,9 @@ def test_collate_folder_combines_after_the_wait_period(
     args = [str(inbox), str(out), *JSON_ARGS, *XNAT_ARGS, "--wait-period", "60"]
     result = _run(args)
     assert result.exit_code == 0, result.output
-    # The run accession is delivered at once, but not yet combined
-    (run_accession,) = _names(out / "__runs__")
-    assert run_accession.startswith(f"{S1}_")
+    # The accession run is delivered at once, but not yet combined
+    (accession_run,) = _names(out / "__runs__")
+    assert accession_run.startswith(f"{S1}_")
     assert _names(out) == []
 
     # More data arrives for the same session in the next run
@@ -194,7 +194,7 @@ def mocked_api(monkeypatch: pytest.MonkeyPatch) -> tuple[MagicMock, MagicMock]:
     collate = MagicMock(return_value=[])
     combine = MagicMock(return_value=[])
     monkeypatch.setattr(collate_cli, "collate_accession_run", collate)
-    monkeypatch.setattr(collate_cli, "combine_run_accessions", combine)
+    monkeypatch.setattr(collate_cli, "combine_accession_runs", combine)
     return collate, combine
 
 

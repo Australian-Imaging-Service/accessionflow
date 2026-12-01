@@ -39,13 +39,13 @@ from .classify import (
     plan_recursion,
 )
 from .combine import (
-    RunAccessionGroup,
+    AccessionRunGroup,
     abandon_group,
     check_primary_label,
     combine_accessions,
     deliver_combined,
-    list_run_accessions,
-    remove_run_accessions,
+    list_accession_runs,
+    remove_accession_runs,
     select_quiet_groups,
 )
 from .group import group_into_accessions
@@ -66,7 +66,7 @@ __all__ = [
     "BuildFilesets",
     "ClassifiedFilesets",
     "MoveAccessions",
-    "combine_run_accessions",
+    "combine_accession_runs",
 ]
 
 
@@ -432,7 +432,7 @@ class MoveAccessions(Step):
         remove_build_dir(run_build_dir(self.output_dir, run_uid))
 
 
-def combine_run_accessions(
+def combine_accession_runs(
     runs_dir: Path,
     output_dir: Path,
     error_dir: Path,
@@ -444,18 +444,18 @@ def combine_run_accessions(
     now: datetime | None = None,
     raise_errors: bool = False,
 ) -> list[str]:
-    """Combines the run accessions of each session that has had no new run accession
+    """Combines the accession runs of each session that has had no new accession run
     for the quiet period into one accession, ``<name>_<primary_label>``, in the
     output directory (see ``prefect-migration-docs/CHANGELOG.md``, Phase 1, Combine)
 
     1. Checks the arguments (`check_primary_label`) before anything is changed.
-    2. Lists the run accessions, grouped by their labels (`list_run_accessions`), and
+    2. Lists the accession runs, grouped by their labels (`list_accession_runs`), and
        selects the quiet groups (`select_quiet_groups`). If none is quiet, nothing is
        created.
     3. Reserves the combine run's UID by creating its build directory,
        ``<output_dir>/__build__/<run_uid>/`` (`reserve_run_uid`).
     4. For each quiet group: `combine_accessions`, `deliver_combined` and
-       `remove_run_accessions`. A group that fails has its run accessions moved to
+       `remove_accession_runs`. A group that fails has its accession runs moved to
        ``<error_dir>/<name>_<run_uid>/`` (`abandon_group`).
     5. Removes the build directory, however the run ends (`remove_build_dir`).
 
@@ -464,24 +464,24 @@ def combine_run_accessions(
     Parameters
     ----------
     runs_dir : Path
-        the run-accessions directory, which collate delivers to
+        the accession-runs directory, which collate delivers to
     output_dir : Path
         the directory the combined accessions are delivered to
     error_dir : Path
-        the directory the run accessions of a group that fails are moved to
+        the directory the accession runs of a group that fails are moved to
     quiet_period : timedelta
-        how long a group must have had no new run accession before it is combined
+        how long a group must have had no new accession run before it is combined
     primary_label : str
         the suffix of the combined accessions' names, e.g. 'combined'
     on_resource_clash : OnResourceClash | Sequence[ClashSpec], optional
-        what to do when two run accessions have a different resource in the same
+        what to do when two accession runs have a different resource in the same
         acquisition under the same name, by default "error"
     copy_mode : FileSet.CopyMode, optional
         how the files are saved, by default hard-linked if possible, otherwise copied
     now : datetime, optional
         the current time, by default now, for tests
     raise_errors : bool, optional
-        whether a group that fails raises, after its run accessions are moved to the
+        whether a group that fails raises, after its accession runs are moved to the
         error directory, instead of being skipped
 
     Returns
@@ -497,20 +497,20 @@ def combine_run_accessions(
     check_primary_label(primary_label)
     if quiet_period < timedelta(0):
         raise ValueError(f"The quiet period can't be negative ({quiet_period})")
-    groups = select_quiet_groups(list_run_accessions(runs_dir), quiet_period, now)
+    groups = select_quiet_groups(list_accession_runs(runs_dir), quiet_period, now)
     if not groups:
         return []
     with ExitStack() as stack:
         run_uid, build_dir = reserve_run_uid(output_dir / BUILD_NAME_DEFAULT)
         stack.callback(remove_build_dir, build_dir)
 
-        def combine(group: RunAccessionGroup) -> Path:
+        def combine(group: AccessionRunGroup) -> Path:
             try:
                 accession = combine_accessions(group, on_resource_clash)
                 delivered = deliver_combined(
                     accession, group, build_dir, output_dir, primary_label, copy_mode
                 )
-                remove_run_accessions(group)
+                remove_accession_runs(group)
             except Exception as e:
                 abandon_group(group, error_dir, e, run_uid)
                 raise
@@ -519,7 +519,7 @@ def combine_run_accessions(
         failures = for_each_accession(
             groups,
             combine,
-            "Combining run accessions",
+            "Combining accession runs",
             raise_errors=raise_errors,
             name_of=lambda group: group.name,
         )

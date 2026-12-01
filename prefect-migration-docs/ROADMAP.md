@@ -142,7 +142,7 @@ the pickle and retry contract tests, an extension of the CLI snapshot test, and 
 
 ## Phase 1b: Accession runs and the combine API
 
-Status: In progress (2026-12-01): A1 is done. The next step, before Phase 2.
+Status: In progress (2026-12-01): A1 and A2 are done. The next step, before Phase 2.
 
 Collate has two parts: a run of one batch of files into **accession runs**, each
 delivered to the accession-runs directory as `<name>_<run_uid>`; and **combining** the
@@ -176,7 +176,9 @@ Decided when it was planned:
   `sources/folder/tests/test_collate.py`), the docstrings that cite it,
   `docs/source/reference/api.rst` and the comment in `api/label_api.py` follow.
   Orthanc's `collate_api.py` is unchanged until Phase 3.
-- **A2. "Accession run" throughout.** `RunAccessionGroup` becomes `AccessionRunGroup`,
+- **A2. "Accession run" throughout.** Done (2026-12-01), recorded in
+  [`CHANGELOG.md`](CHANGELOG.md) (Changed, Removed and Step API).
+  `RunAccessionGroup` becomes `AccessionRunGroup`,
   `list_run_accessions` `list_accession_runs`, `remove_run_accessions`
   `remove_accession_runs`, and `combine_run_accessions` `combine_accession_runs`.
   Docstrings, log messages, the help of `collate folder` (`--runs-dir`,
@@ -185,7 +187,7 @@ Decided when it was planned:
 - **A3. The combine steps as `Step` classes** (`api/collate/combine.py`), each checking
   its configuration before anything is changed:
   - `ListAccessionRuns(runs_dir)`: `act() -> list[AccessionRunGroup]` (today's
-    `list_run_accessions`)
+    `list_accession_runs`)
   - `SelectQuietGroups(quiet_period)`: its check refuses a negative quiet period;
     `act(groups, now=None)`
   - `ReserveBuildDir(output_dir)`: `act() -> (run_uid, build_dir)`, reserving the
@@ -420,7 +422,7 @@ Status: Planned.
   directories still a concern?
 - A loaded accession's resource metadata merges the file's own fields over the saved
   ones the first time it is read (`Metadata.load` doesn't mark it read). The combiner
-  stops this for its run accessions (2026-11-26, see `CHANGELOG.md`), but `label` and
+  stops this for its accession runs (2026-11-26, see `CHANGELOG.md`), but `label` and
   the later stages still read every file again, which adds the fields that
   `--dont-read-metadata` left out, can replace saved values, and is slow on a network
   file system. Should `Metadata.load` treat the saved file as complete, for every stage?

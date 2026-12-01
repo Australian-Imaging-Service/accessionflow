@@ -50,7 +50,7 @@ PROCESSING_NAME_DEFAULT = "__processing__"
 
 # The subdirectories of the output directory that the CLI moves a run directory to by
 # default, when files are left (FinishClaim) or the run fails
-# (ClaimInputFiles.clean_up). The combiner moves the run accessions of a group that
+# (ClaimInputFiles.clean_up). The combiner moves the accession runs of a group that
 # fails to the same error directory
 UNPROCESSED_NAME_DEFAULT = "__unprocessed__"
 ERROR_NAME_DEFAULT = "__error__"
