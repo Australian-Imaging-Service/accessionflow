@@ -12,7 +12,6 @@ from accessionflow.helpers.arg_types import (
     ON_RESOURCE_CLASH,
     CopyModeParamType,
     LoggerConfig,
-    MimeType,
     OnResourceClash,
     OutputResource,
 )
@@ -26,9 +25,10 @@ from .base import cli
     help="""Replace staged scan resources with one or more named conversions.
 
 INPUT_DIR is normally the output of the deidentify command. Every
-OUTPUT_RESOURCE conversion receives the original matching SOURCE_DATATYPE
-resource, allowing an archive and a sample to be produced independently without
-reopening the archive.
+--output-resource output receives the original resource that matches its
+source spec (a datatype, optionally restricted by a path regex), whether it is
+converted or copied. This allows an archive and a sample to be produced
+independently without reopening the archive.
 """,
 )
 @click.argument(
@@ -39,22 +39,22 @@ reopening the archive.
 @click.argument(
     "output_dir", type=click.Path(path_type=Path), envvar="ACFLOW_OUTPUT_DIR"
 )
-@click.argument(
-    "source_datatype", type=MimeType.cli_type, envvar="ACFLOW_SOURCE_DATATYPE"
-)
 @click.option(
     "--output-resource",
+    "-o",
     "output_resources",
     type=OutputResource.cli_type,
     multiple=True,
     required=True,
-    nargs=2,
-    metavar="<label> <target-spec>",
+    nargs=3,
+    metavar="<source-spec> <target-spec> <label>",
     envvar="ACFLOW_OUTPUT_RESOURCES",
     help=(
-        "Resource label and target datatype to produce from each matching source. "
-        "May be repeated. Target specs accept converter options after ':', e.g. "
-        "'application/zip:allowZip64=false'."
+        "Source datatype, target datatype, and output label. May be repeated."
+        "Source specs accept path regular expression patterns after a ':',"
+        "e.g. 'medimage/dicom-series:.*mprage_.*'. Target specs accept converter options after ':', e.g. "
+        "'application/zip:allowZip64=false'. Target spec can also be 'copy' to copy the source"
+        "files to the output location directly."
     ),
 )
 @click.option(
@@ -127,7 +127,6 @@ reopening the archive.
 def package_cmd(
     input_dir: Path,
     output_dir: Path,
-    source_datatype: MimeType,
     output_resources: tuple[OutputResource, ...],
     copy_mode: FileSet.CopyMode,
     unlink_source: str | None,
@@ -149,9 +148,8 @@ def package_cmd(
             param_hint="--output-resource",
         )
 
-    source = source_datatype.datatype
     resolved_outputs = {
-        output.label: output.resolve(source) for output in output_resources
+        output.label: output.resolve(FileSet) for output in output_resources
     }
 
     set_logger_handling(
@@ -166,7 +164,6 @@ def package_cmd(
         errors = package(
             input_dir=input_dir,
             output_dir=output_dir,
-            source_datatype=source,
             output_resources=resolved_outputs,
             on_resource_clash=on_resource_clash,
             raise_errors=raise_errors,

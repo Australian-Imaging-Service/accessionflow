@@ -3,24 +3,34 @@
 Package
 =======
 
-``package`` replaces the resources of one datatype with one or more named conversions of
-them. Run it after :doc:`deidentify` when the data store needs derived resources but
-de-identification should work on the unpacked source. Every output is converted
-directly from that source, rather than from another output, so an archive and a sample
-can be produced independently without reopening the archive.
+``package`` replaces the resources that match each ``--output-resource`` source spec
+with one or more named outputs, each a conversion or a copy of its source. Run it after
+:doc:`deidentify` when the data store needs derived resources but de-identification
+should work on the unpacked source. Every output is produced directly from its source,
+rather than from another output, so an archive and a sample can be produced
+independently without reopening the archive. Outputs can have different source
+datatypes, so one run can package several kinds of resource.
 
 .. code-block:: console
 
-    $ accessionflow package INPUT_DIR OUTPUT_DIR SOURCE_DATATYPE \
-        --output-resource <label> <target-spec> [--output-resource ...]
+    $ accessionflow package INPUT_DIR OUTPUT_DIR \
+        --output-resource <source-spec> <target-spec> <label> [-o ...]
 
 * ``INPUT_DIR`` — normally the output of ``deidentify``
 * ``OUTPUT_DIR`` — where the packaged accessions are written; point ``store`` at it
-* ``SOURCE_DATATYPE`` — the datatype of the resources to convert
-* ``--output-resource <label> <target-spec>`` — a resource to produce from each matching
-  source, and the datatype to convert it to. Repeatable. Converter options go after the
-  target type, e.g. ``application/zip:allowZip64=false``. Converting a resource to its
-  own type copies it, which keeps the original alongside the conversions
+* ``--output-resource <source-spec> <target-spec> <label>`` (``-o``) — a resource to
+  produce from each matching source. Repeatable. Each output names its own source, so
+  one run can package several datatypes.
+
+  * ``<source-spec>`` — the datatype of the resources to convert. A path regular
+    expression after ``:`` restricts which resources match, e.g.
+    ``medimage/dicom-series:.*mprage_.*``. A union such as ``a|b`` is allowed if every
+    member converts to the target.
+  * ``<target-spec>`` — the datatype to convert to, which must be a single datatype.
+    Converter options go after the target type, e.g.
+    ``application/zip:allowZip64=false``. Use ``copy`` to pass the source through
+    unchanged, which keeps the original alongside the conversions.
+  * ``<label>`` — the label of the output resource.
 
 The input stays untouched unless ``--unlink-source`` is given (see
 :ref:`concepts-unlink-source`), and a packaged accession only appears in the output once
@@ -58,11 +68,17 @@ collated accessions, package them with the generic FileFormats ZIP converter:
 .. code-block:: console
 
     $ accessionflow package /data/staging/deidentified /data/staging/packaged \
-        medimage/dicom-dir \
-        --output-resource DICOM-zip \
-            medimage/dicom-dir+zip:compression=ZIP_STORED \
-        --output-resource auto \
-            medimage/vnd.australianimagingservice.dicom-sample
+        --output-resource medimage/dicom-dir \
+            medimage/dicom-dir+zip:compression=ZIP_STORED DICOM-zip \
+        --output-resource 'medimage/dicom-dir:.*mprage.*' \
+            medimage/vnd.australianimagingservice.dicom-sample auto
+
+The path regex after ``:`` in the second source spec is matched from the start of the
+resource's full path (``re.match``), or of its parent directory when the resource has
+several paths. ``.*mprage.*`` limits that output to resources with ``mprage`` anywhere
+in the path, so only the MPRAGE series get a sample, while every DICOM directory is
+still zipped. Start a pattern with ``.*`` to match anywhere in the path, and quote the
+source spec so the shell doesn't expand it.
 
 Packaging rejects samples from different DICOM studies in one accession. When it is
 deposited with ``store xnat``, the scan is created from the sample's SOP class, the
