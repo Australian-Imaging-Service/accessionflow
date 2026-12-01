@@ -40,11 +40,11 @@ from accessionflow.helpers.arg_types import (
 )
 from accessionflow.helpers.logging import logger, set_logger_handling
 
-from ..api.collate_accession_run import (
+from ..api.collate_primary_accession_run import (
     DEFAULT_ACCESSION_UID_FIELD,
     DEFAULT_ACQUISITION_ID_FIELD,
     DEFAULT_RESOURCE_FIELD,
-    collate_accession_run,
+    collate_primary_accession_run,
 )
 
 DEFAULT_PRIMARY_LABEL = "combined"
@@ -475,7 +475,7 @@ def collate_cmd(
             exclude_paths,
             metadata_table_paths=[t.table_file.fspath for t in metadata_tables],
         )
-        errors = collate_accession_run(
+        errors = collate_primary_accession_run(
             input_files,
             runs_dir,
             working_dir,

@@ -15,7 +15,7 @@ accession runs of each session into one accession (see
 :ref:`source-folder-accession-runs`). The Orthanc source's ``collate`` is renamed, as
 the folder source's was, when it moves onto the same steps.
 
-.. autofunction:: accessionflow.sources.folder.api.collate_accession_run
+.. autofunction:: accessionflow.sources.folder.api.collate_primary_accession_run
 
 .. autofunction:: accessionflow.sources.orthanc.api.collate
 

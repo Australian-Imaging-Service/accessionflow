@@ -39,7 +39,7 @@ DEFAULT_RESOURCE_FIELD: tuple[IDSpec, ...] = ()
 _DEFAULT_DATATYPES: tuple[type[FileSet], ...] = (DicomSeries,)
 
 
-def collate_accession_run(
+def collate_primary_accession_run(
     input_files: ty.Sequence[Path],
     output_dir: Path,
     working_dir: Path,
@@ -146,7 +146,7 @@ def collate_accession_run(
         ``path_metadata_regex``, and join the rows of a table whose 'ImagePath' column
         holds spreadsheet HYPERLINK() formulas to them::
 
-            collate_accession_run(
+            collate_primary_accession_run(
                 ...,
                 path_metadata_regex=[
                     PathMetadataRegex(

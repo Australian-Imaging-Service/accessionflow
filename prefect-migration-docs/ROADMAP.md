@@ -126,7 +126,7 @@ The phases follow the pipeline order:
 | 0 | Foundations: these documents, the shared `api/staging.py` and `cli/runner.py`. See [`CHANGELOG.md`](CHANGELOG.md) | Done |
 | 1 | Collate, core and folder source. See [`CHANGELOG.md`](CHANGELOG.md#phase-1-collate-core-and-folder-source) | Done |
 | 1b | Accession runs and the combine API. See [`CHANGELOG.md`](CHANGELOG.md#phase-1b-accession-runs-and-the-combine-api) | Done |
-| 1c | [Primary accessions and the metadata store](#phase-1c-primary-accessions-and-the-metadata-store) | Planned |
+| 1c | [Primary accessions and the metadata store](#phase-1c-primary-accessions-and-the-metadata-store) | In progress |
 | 2 | [Collate step API hand-off](#phase-2-collate-step-api-hand-off) to the flows repository, proving the pattern before it is repeated | Planned |
 | 3 | [Collate, Orthanc source](#phase-3-collate-orthanc-source) | Planned |
 | 4 | [Attach](#phase-4-attach) | Planned |
@@ -143,7 +143,7 @@ the pickle and retry contract tests, an extension of the CLI snapshot test, and 
 
 ## Phase 1c: Primary accessions and the metadata store
 
-Status: Planned (2026-12-01). The next step, before Phase 2.
+Status: In progress (2026-12-01): P1 done. The next step, before Phase 2.
 
 The folder collate is for a **primary** file source: files that carry enough metadata to
 work out their project, subject, session, etc., e.g. DICOM. So its two entries are named
@@ -170,14 +170,16 @@ Decided when it was planned:
 
 **Steps.** Each one is reviewed and recorded on its own, and leaves the tests passing:
 
-- **P1. Rename the primary collate entry.**
+- **P1. Rename the primary collate entry.** Done (2026-12-01), recorded in
+  [`CHANGELOG.md`](CHANGELOG.md) (Removed and Step API).
   `sources/folder/api/collate_accession_run.py` becomes
   `collate_primary_accession_run.py`, and `collate_accession_run()`
   `collate_primary_accession_run()`. Its exports, the folder `collate_cli.py`, the
   tests (`sources/folder/tests/test_collate_accession_run.py` becomes
   `test_collate_primary_accession_run.py`; the callers in `api/tests/collate/runs.py`
   and `test_collate_cli.py`), the docstrings, `docs/source/reference/api.rst` and
-  `docs/source/sources/folder.rst` follow.
+  `docs/source/sources/folder.rst` follow, as do the patched name in
+  `cli/tests/test_loop_interval.py` and the comment in `api/label_api.py`.
 - **P2. Rename the combine entry.** `accessionflow/api/combine_accession_api.py` becomes
   `combine_primary_accession_api.py`, and `combine_accession_runs`
   `combine_primary_accession_runs`, exported from `accessionflow.api`. The folder

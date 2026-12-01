@@ -14,7 +14,9 @@ from accessionflow.api.collate import claim as claim_module
 from accessionflow.api.staging import BUILD_NAME_DEFAULT
 from accessionflow.helpers.arg_types import IDSpec, MetadataTable, PathMetadataPattern
 from accessionflow.helpers.run_uid import staged_name
-from accessionflow.sources.folder.api.collate_accession_run import collate_accession_run
+from accessionflow.sources.folder.api.collate_primary_accession_run import (
+    collate_primary_accession_run,
+)
 
 LABEL_FIELDS = {"project": "project", "subject": "sess", "session": "visit"}
 CONSTANT_LABELS = {"project": "P", "session": "V1"}
@@ -62,7 +64,7 @@ def collate_run(
         table_path.write_text(table)
         tables = [MetadataTable(str(table_path), "accession", "Session=sess")]
     monkeypatch.setattr(claim_module, "make_run_uid", lambda: run_uid)
-    errors = collate_accession_run(
+    errors = collate_primary_accession_run(
         paths,
         dirs.runs,
         tmp_path / "work",

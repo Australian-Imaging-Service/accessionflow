@@ -73,8 +73,9 @@ What can't be delivered is kept, never deleted:
         __build__/                            # accessions being built
 
 The directories whose names start with ``__`` are skipped by the later stages. From
-Python, the two parts are ``accessionflow.sources.folder.api.collate_accession_run``
-and ``accessionflow.api.combine_accession_runs`` (see :doc:`/reference/api`).
+Python, the two parts are
+``accessionflow.sources.folder.api.collate_primary_accession_run`` and
+``accessionflow.api.combine_accession_runs`` (see :doc:`/reference/api`).
 
 
 .. _source-folder-grouping:

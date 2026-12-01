@@ -303,8 +303,8 @@ def label(
             # mtime on every pass, which is what stops a session from ever
             # settling long enough to be uploaded.
             #
-            # the folder collate_accession_run does the same thing with move_dir;
-            # this is the same guarantee reached with a rename, which is atomic
+            # the folder collate_primary_accession_run does the same thing with
+            # move_dir; this is the same guarantee reached with a rename, which is atomic
             # within a directory tree on one filesystem.
             build_dir = dest_dir / BUILD_NAME_DEFAULT
             work_dir = build_dir / f"promote_{session_listing.name}"

@@ -1,7 +1,7 @@
 """The combine API entry: combines the accession runs of each session that has had no
 new one for a quiet period into one accession (see
 ``prefect-migration-docs/ROADMAP.md``, Phase 1b). A collate run, e.g. the folder
-source's `collate_accession_run`, delivers the accession runs"""
+source's `collate_primary_accession_run`, delivers the accession runs"""
 
 import typing as ty
 from contextlib import ExitStack

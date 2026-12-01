@@ -1,5 +1,6 @@
-"""Tests of `collate_accession_run`, the folder source's run on the collate steps (see
-``prefect-migration-docs/CHANGELOG.md``, Phase 1, Composites step C4)"""
+"""Tests of `collate_primary_accession_run`, the folder source's run on the collate
+steps (see ``prefect-migration-docs/CHANGELOG.md``, Phase 1, Composites step C4, and
+Phase 1c, P1)"""
 
 import json
 import shutil
@@ -31,7 +32,9 @@ from accessionflow.helpers.arg_types import IDSpec, MetadataTable, PathMetadataP
 from accessionflow.helpers.run_uid import RUN_UID_RE, staged_name
 from accessionflow.model.accession import Accession
 from accessionflow.model.resource import Resource
-from accessionflow.sources.folder.api.collate_accession_run import collate_accession_run
+from accessionflow.sources.folder.api.collate_primary_accession_run import (
+    collate_primary_accession_run,
+)
 
 LABEL_FIELDS = {"project": "project", "subject": "sess", "session": "visit"}
 SESS_NAME = [PathMetadataPattern("{sess}/{name}.json", Json)]
@@ -88,7 +91,7 @@ def _run(dirs: Dirs, **kwargs: ty.Any) -> list[str]:
         constant_labels={"project": "P"},
     )
     options.update(kwargs)
-    return collate_accession_run(
+    return collate_primary_accession_run(
         list_input_files([dirs.inbox]),
         dirs.output,
         dirs.working,
@@ -323,8 +326,8 @@ def test_every_run_uid_taken(
 def test_source_roots_keep_top_level_directories_whole(
     dirs: Dirs, tmp_path: Path
 ) -> None:
-    """As collate_accession_run() lists an input directory: without --recursive, each top-level
-    directory is classified whole"""
+    """As collate_primary_accession_run() lists an input directory: without
+    --recursive, each top-level directory is classified whole"""
     _write(dirs.inbox, {"s1/a.json": "{}", "s1/b.json": "{}"})
     errors = _run(
         dirs,
@@ -405,7 +408,7 @@ def _run_dicom(dirs: Dirs, dicom_source: Path, **kwargs: ty.Any) -> list[str]:
         acquisition_field="SeriesDescription",
     )
     options.update(kwargs)
-    return collate_accession_run(
+    return collate_primary_accession_run(
         list_input_files([dirs.inbox]),
         dirs.output,
         dirs.working,
