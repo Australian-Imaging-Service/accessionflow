@@ -280,6 +280,12 @@ contract, so each entry says "CLI unchanged".
 
 ### Changed
 
+- 2026-12-01, documents, `ROADMAP.md` only: adds Phase 1b, "Accession runs and the
+  combine API" (steps A1–A5), the next step before Phase 2: the folder
+  `collate_api.py` becomes `collate_accession_run.py`; "run accessions" become
+  "accession runs" in the code; the combine steps become `Step` classes; and the
+  combiner gets its own API entry, `accessionflow/api/combine_accession_api.py`. PR:
+  pending.
 - 2026-11-30, Phase 1, Store-neutral labels, N6, documents: the user docs describe
   store-neutral labels and hashed names. `concepts.rst` has the new staging names, a
   "Finding an accession by its labels" section (grep or jq over `__labels__`, or
