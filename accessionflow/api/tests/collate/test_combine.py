@@ -19,6 +19,7 @@ from accessionflow.api.collate import (
     ListAccessionRuns,
     ReserveBuildDir,
     SelectQuietGroups,
+    StoreMetadataSkeleton,
     check_primary_label,
     remove_accession_runs,
 )
@@ -283,6 +284,13 @@ def test_steps_check_their_configuration(tmp_path: Path) -> None:
         DeliverCombined(tmp_path, "combined").act(None, None, tmp_path)  # type: ignore[arg-type]
     with pytest.raises(RuntimeError, match="check_configuration"):
         SelectQuietGroups(timedelta(0)).act([])
+    with pytest.raises(ValueError, match="metadata store is required"):
+        StoreMetadataSkeleton(None).check_configuration()
+    (tmp_path / "a-file").write_text("")
+    with pytest.raises(ValueError, match="isn't a directory"):
+        StoreMetadataSkeleton(tmp_path / "a-file").check_configuration()
+    with pytest.raises(RuntimeError, match="check_configuration"):
+        StoreMetadataSkeleton(tmp_path / "store").act(tmp_path, UID_3)
 
 
 def test_reserve_build_dir(tmp_path: Path) -> None:
@@ -301,6 +309,7 @@ def test_checked_combine_steps_pickle(tmp_path: Path) -> None:
         ReserveBuildDir(tmp_path / "out"),
         CombineAccessionRuns(tmp_path / "errors", on_resource_clash="avoid"),
         DeliverCombined(tmp_path / "out", "combined"),
+        StoreMetadataSkeleton(tmp_path / "store"),
     ]
     for step in steps:
         step.check_configuration()
@@ -331,3 +340,97 @@ def test_combine_accessions_keeps_the_metadata_collate_saved(
     for resource in resources:
         assert "header" not in resource.metadata
         assert resource.metadata["name"] in ("a", "b")
+
+
+# StoreMetadataSkeleton ------------------------------------------------------------
+
+
+def _deliver_s1(tmp_path: Path, dirs: Dirs, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Delivers the combined accession of S1's two accession runs"""
+    group = _two_runs_of_s1(tmp_path, dirs, monkeypatch)
+    build_dir = prepare_build_dir(dirs.output, UID_3)
+    return checked(DeliverCombined(dirs.output, "combined")).act(
+        CombineAccessionRuns(dirs.errors).act(group), group, build_dir
+    )
+
+
+def _tree(directory: Path) -> list[str]:
+    return sorted(str(p.relative_to(directory)) for p in directory.rglob("*"))
+
+
+def test_store_metadata_skeleton(
+    tmp_path: Path, dirs: Dirs, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    delivered = _deliver_s1(tmp_path, dirs, monkeypatch)
+    store = checked(StoreMetadataSkeleton(dirs.store))
+    stored = store.act(delivered, UID_3)
+    assert stored == dirs.store / S1
+    # Only the metadata files, of the accession and of each acquisition
+    assert _tree(stored) == sorted(
+        ["__METADATA__.json", "a.", "a./__METADATA__.json"]
+        + ["b.", "b./__METADATA__.json"]
+    )
+    reloaded = Accession.load(stored)
+    assert reloaded.labels == {"project": "P", "subject": "s1", "session": "V1"}
+    assert reloaded.run_uid is None
+    assert sorted(reloaded.acquisitions) == ["a", "b"]
+    assert all(not a.resources for a in reloaded.acquisitions.values())
+    assert reloaded.metadata[COMBINED_FROM_KEY] == [
+        f"{S1}_{UID_1}",
+        f"{S1}_{UID_2}",
+    ]
+    # The delivered accession is untouched
+    assert Accession.load(delivered).acquisitions["a"].resources
+    store.clean_up(UID_3)
+    assert not (dirs.store / BUILD_NAME_DEFAULT / UID_3).exists()
+    assert sorted(p.name for p in dirs.store.iterdir()) == sorted(
+        [BUILD_NAME_DEFAULT, S1]
+    )
+
+
+def test_store_metadata_skeleton_replaces_an_earlier_copy(
+    tmp_path: Path, dirs: Dirs, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    delivered = _deliver_s1(tmp_path, dirs, monkeypatch)
+    store = checked(StoreMetadataSkeleton(dirs.store))
+    first = store.act(delivered, UID_3)
+    (first / "stale.json").write_text("{}")
+    later_uid = "20261126020000_eeeeee"
+    again = store.act(delivered, later_uid)
+    assert again == first
+    assert not (again / "stale.json").exists()
+    assert "__METADATA__.json" in [p.name for p in again.iterdir()]
+    # Neither the new copy nor the old one is left in the build directory
+    assert list((dirs.store / BUILD_NAME_DEFAULT / later_uid).iterdir()) == []
+
+
+def test_store_metadata_skeleton_keeps_the_old_copy_if_the_new_one_fails(
+    tmp_path: Path, dirs: Dirs, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    delivered = _deliver_s1(tmp_path, dirs, monkeypatch)
+    store = checked(StoreMetadataSkeleton(dirs.store))
+    first = store.act(delivered, UID_3)
+    (first / "old.json").write_text("{}")
+    later_uid = "20261126020000_eeeeee"
+    real_rename = Path.rename
+
+    def rename(self: Path, target: Path) -> Path:
+        # Only the new copy's rename into the store fails
+        if self.parent.name == later_uid and self.name == S1:
+            raise OSError("rename failed")
+        return real_rename(self, target)
+
+    monkeypatch.setattr(Path, "rename", rename)
+    with pytest.raises(OSError, match="rename failed"):
+        store.act(delivered, later_uid)
+    assert (first / "old.json").exists()
+    store.clean_up(later_uid, error=OSError("rename failed"))
+    assert not (dirs.store / BUILD_NAME_DEFAULT / later_uid).exists()
+
+
+def test_store_metadata_skeleton_clean_up_with_nothing_to_remove(
+    tmp_path: Path,
+) -> None:
+    StoreMetadataSkeleton(tmp_path / "store").clean_up(UID_3)
+    StoreMetadataSkeleton(None).clean_up(UID_3)
+    assert not (tmp_path / "store").exists()

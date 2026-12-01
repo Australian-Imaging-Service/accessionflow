@@ -8,6 +8,7 @@ from fileformats.core import FileSet
 
 from accessionflow.api.collate import (
     ERROR_NAME_DEFAULT,
+    METADATA_STORE_NAME_DEFAULT,
     PROCESSING_NAME_DEFAULT,
     RUNS_NAME_DEFAULT,
     UNPROCESSED_NAME_DEFAULT,
@@ -74,7 +75,9 @@ session (which are saved in its metadata, so the name holds no personal health
 information), by default with the primary label 'combined'. Each run delivers the
 accessions it collated to the accession-runs directory (--runs-dir), as accession runs,
 and the accession runs of an accession are combined into one in OUTPUT_DIR once it has
-had no new data for --wait-period
+had no new data for --wait-period. A metadata-only copy of each accession delivered to
+OUTPUT_DIR is kept in the metadata store (--metadata-store), named '<name>', for
+attaching secondary files to it later
 """,
 )
 @click.argument("input_paths", type=str, nargs=-1, envvar="ACFLOW_INPUT_PATHS")
@@ -366,6 +369,17 @@ had no new data for --wait-period
     ),
 )
 @click.option(
+    "--metadata-store",
+    type=click.Path(path_type=Path),
+    default=None,
+    envvar="ACFLOW_METADATA_STORE",
+    help=(
+        "The directory a metadata-only copy of each accession delivered to OUTPUT_DIR "
+        "is kept in, '<name>', for attaching secondary files to it later, by default "
+        f"OUTPUT_DIR/{METADATA_STORE_NAME_DEFAULT} (ACFLOW_METADATA_STORE env. var)"
+    ),
+)
+@click.option(
     "--working-dir",
     type=click.Path(path_type=Path),
     default=None,
@@ -432,6 +446,7 @@ def collate_cmd(
     constant_project_id: str | None,
     primary_label: str,
     runs_dir: Path | None,
+    metadata_store: Path | None,
     working_dir: Path | None,
     unprocessed_dir: Path | None,
     error_dir: Path | None,
@@ -465,6 +480,7 @@ def collate_cmd(
         )
     output_dir = Path(output_dir)
     runs_dir = runs_dir or output_dir / RUNS_NAME_DEFAULT
+    metadata_store = metadata_store or output_dir / METADATA_STORE_NAME_DEFAULT
     working_dir = working_dir or output_dir / PROCESSING_NAME_DEFAULT
     unprocessed_dir = unprocessed_dir or output_dir / UNPROCESSED_NAME_DEFAULT
     error_dir = error_dir or output_dir / ERROR_NAME_DEFAULT
@@ -508,6 +524,7 @@ def collate_cmd(
             runs_dir,
             output_dir,
             error_dir,
+            metadata_store,
             timedelta(seconds=wait_period),
             primary_label,
             on_resource_clash=list(on_resource_clash),

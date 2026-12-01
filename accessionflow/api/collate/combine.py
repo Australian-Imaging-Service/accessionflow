@@ -36,6 +36,7 @@ from .claim import reserve_run_uid, write_error_record
 
 __all__ = [
     "COMBINED_FROM_KEY",
+    "METADATA_STORE_NAME_DEFAULT",
     "RUNS_NAME_DEFAULT",
     "AccessionRunGroup",
     "CombineAccessionRuns",
@@ -43,6 +44,7 @@ __all__ = [
     "ListAccessionRuns",
     "ReserveBuildDir",
     "SelectQuietGroups",
+    "StoreMetadataSkeleton",
     "check_primary_label",
     "remove_accession_runs",
 ]
@@ -54,6 +56,10 @@ COMBINED_FROM_KEY = "__combined_from__"
 # by default, for the combiner. Later stages don't see it, because list_session_dirs
 # skips directories whose names start with '__'
 RUNS_NAME_DEFAULT = "__runs__"
+
+# The subdirectory of the output directory that the CLI keeps the metadata store in by
+# default (`StoreMetadataSkeleton`), skipped by the later stages for the same reason
+METADATA_STORE_NAME_DEFAULT = "__metadata_store__"
 
 
 @attrs.frozen
@@ -263,7 +269,7 @@ class CombineAccessionRuns(Step):
     give different values is an error, as are different fields.
 
     `clean_up` moves the accession runs of a group that failed to be combined,
-    delivered or removed to the error directory. Its configuration needs no checks.
+    delivered, stored or removed to the error directory. Its configuration needs no checks.
 
     Parameters
     ----------
@@ -364,8 +370,8 @@ class CombineAccessionRuns(Step):
         run_uid: str,
         error: BaseException | None = None,
     ) -> None:
-        """Moves the accession runs of a group that couldn't be combined, delivered or
-        removed to ``<error_dir>/<name>_<run_uid>/``, with the error recorded in its
+        """Moves the accession runs of a group that couldn't be combined, delivered,
+        stored or removed to ``<error_dir>/<name>_<run_uid>/``, with the error recorded in its
         ``error.json``
 
         It does nothing if the run didn't raise, if it was interrupted (e.g. Ctrl-C,
@@ -478,6 +484,119 @@ class DeliverCombined(Step):
         saved_dir.rename(dest)
         logger.info("Combined %s accession runs into '%s'", len(group.run_dirs), dest)
         return dest
+
+
+def _to_path(value: Path | str | None) -> Path | None:
+    return None if value is None else Path(value)
+
+
+@attrs.define
+class StoreMetadataSkeleton(Step):
+    """Keeps a metadata-only copy of a delivered combined accession in the metadata
+    store, as ``<metadata_store>/<name>``, where the name is the hash of its labels
+    alone, so that it can be found by its labels, e.g. to attach secondary files to
+    it later. The copy is the skeleton that ``Accession.unlink(keep_metadata=True)``
+    leaves (`Accession.copy_metadata_skeleton`): the accession's and its
+    acquisitions' metadata, but no resources.
+
+    The skeleton is copied into ``<metadata_store>/__build__/<run_uid>/<name>``, in the
+    store so that it is on the same file system, then renamed into place, so a reader
+    never sees a partial copy. A copy that is already there, from an earlier combine of
+    the same session, is replaced: it is renamed aside, the new one renamed in, then
+    the old one removed, so ``<name>`` is missing for a moment, but never partial.
+
+    `check_configuration` refuses a missing metadata store, or one that isn't a
+    directory. `clean_up` removes the run's build directory in the store.
+
+    Parameters
+    ----------
+    metadata_store : Path
+        the directory the metadata-only copies are kept in, created if it doesn't exist
+    """
+
+    metadata_store: Path | None = attrs.field(converter=_to_path)
+
+    def _check_configuration(self) -> None:
+        if self.metadata_store is None or not str(self.metadata_store):
+            raise ValueError("A metadata store is required")
+        if self.metadata_store.exists() and not self.metadata_store.is_dir():
+            raise ValueError(
+                f"The metadata store '{self.metadata_store}' isn't a directory"
+            )
+
+    def _build_dir(self, run_uid: str) -> Path:
+        assert self.metadata_store is not None
+        return self.metadata_store / BUILD_NAME_DEFAULT / run_uid
+
+    def act(self, delivered_dir: Path, run_uid: str) -> Path:
+        """Stores the skeleton of a delivered combined accession
+
+        Parameters
+        ----------
+        delivered_dir : Path
+            the combined accession's directory in the output directory, from
+            `DeliverCombined`
+        run_uid : str
+            the combine run's UID, from `ReserveBuildDir`, which names its build
+            directory in the store
+
+        Returns
+        -------
+        Path
+            the copy's directory in the metadata store, ``<metadata_store>/<name>``
+
+        Raises
+        ------
+        ValueError
+            if the delivered directory isn't named as a staged accession
+        RuntimeError
+            if `check_configuration` hasn't been called
+        """
+        self._require_checked()
+        assert self.metadata_store is not None
+        delivered_dir = Path(delivered_dir)
+        name, _ = split_staged_name(delivered_dir.name)
+        build_dir = self._build_dir(run_uid)
+        build_dir.mkdir(parents=True, exist_ok=True)
+        new = build_dir / name
+        old = build_dir / f"{name}.old"
+        for leftover in (new, old):
+            # From an earlier attempt of this run
+            if leftover.exists():
+                shutil.rmtree(leftover)
+        Accession.copy_metadata_skeleton(delivered_dir, new)
+        dest = self.metadata_store / name
+        replacing = dest.exists()
+        if replacing:
+            dest.rename(old)
+        try:
+            new.rename(dest)
+        except BaseException:
+            if replacing:
+                old.rename(dest)
+            raise
+        if replacing:
+            shutil.rmtree(old)
+        logger.info("Stored the metadata of '%s' as '%s'", delivered_dir.name, dest)
+        return dest
+
+    def clean_up(self, run_uid: str, error: BaseException | None = None) -> None:
+        """Removes the run's build directory in the metadata store,
+        ``<metadata_store>/__build__/<run_uid>``, however the run ended. It holds
+        only skeletons that weren't stored
+
+        Parameters
+        ----------
+        run_uid : str
+            the combine run's UID
+        error : BaseException, optional
+            the error the run raised, which doesn't change what is removed
+        """
+        if self.metadata_store is None:
+            return
+        build_dir = self._build_dir(run_uid)
+        if build_dir.exists():
+            shutil.rmtree(build_dir)
 
 
 def remove_accession_runs(group: AccessionRunGroup) -> None:

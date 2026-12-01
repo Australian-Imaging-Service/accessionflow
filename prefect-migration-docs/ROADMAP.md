@@ -143,7 +143,7 @@ the pickle and retry contract tests, an extension of the CLI snapshot test, and 
 
 ## Phase 1c: Primary accessions and the metadata store
 
-Status: In progress (2026-12-01): P1 and P2 done. The next step, before Phase 2.
+Status: In progress (2026-12-01): P1–P3 done. The next step, before Phase 2.
 
 The folder collate is for a **primary** file source: files that carry enough metadata to
 work out their project, subject, session, etc., e.g. DICOM. So its two entries are named
@@ -168,6 +168,18 @@ Decided when it was planned:
 - The modules and the entry functions are renamed; the steps keep their source-neutral
   names.
 
+Decided in P3:
+
+- The skeleton is built in the store's own `metadata_store/__build__/<run_uid>/`, not
+  in the combine run's build directory, so the rename into place is on one file
+  system even when the store is on another disk from OUTPUT_DIR.
+- If storing the metadata fails after the combined accession is delivered, the group's
+  clean-up moves its accession runs to the error directory, as for any other failure,
+  and the combined accession stays delivered.
+- The skeleton holds the metadata files as they were saved, reserved keys
+  (`__labels__`, `__store_levels__`, `__combined_from__`, …) included, and nothing
+  else, until Phase 4 decides whether `attach` reads the store.
+
 **Steps.** Each one is reviewed and recorded on its own, and leaves the tests passing:
 
 - **P1. Rename the primary collate entry.** Done (2026-12-01), recorded in
@@ -189,15 +201,18 @@ Decided when it was planned:
   `test_combine_primary_accession_api.py`; `runs.py`, `test_collate_cli.py` and the
   docstring of `api/tests/collate/test_combine.py`), the docs and the docstring of
   `collate_primary_accession_run` follow.
-- **P3. The metadata store.**
+- **P3. The metadata store.** Done (2026-12-01), recorded in
+  [`CHANGELOG.md`](CHANGELOG.md) (Added, Changed, Step API and Staging layout).
   - A step, `StoreMetadataSkeleton(metadata_store)` (`api/collate/combine.py`): its
-    check refuses a missing `metadata_store`; `act(delivered_dir, build_dir) -> Path`
-    copies the delivered combined accession's skeleton into the build directory, then
-    moves it into `metadata_store/<name>`, replacing an existing copy (the old one is
-    renamed aside, the new one renamed in, then the old one removed), so a reader never
-    sees a partial copy. The skeleton copy is a model helper next to
-    `Accession.unlink(keep_metadata=...)`, e.g. `Accession.save_metadata_skeleton(dest)`,
-    so the two can't drift.
+    check refuses a missing `metadata_store`, or one that isn't a directory;
+    `act(delivered_dir, run_uid) -> Path` copies the delivered combined accession's
+    skeleton into the store's build directory, `metadata_store/__build__/<run_uid>/`
+    (see "Decided in P3"), then moves it into `metadata_store/<name>`, replacing an
+    existing copy (the old one is renamed aside, the new one renamed in, then the old
+    one removed), so a reader never sees a partial copy. Its `clean_up` removes the store's build directory. The
+    skeleton copy is a model helper next to `Accession.unlink(keep_metadata=...)`,
+    `Accession.copy_metadata_skeleton(session_dir, dest)`, and a test checks the two
+    give the same files.
   - `combine_primary_accession_runs(runs_dir, output_dir, error_dir, metadata_store,
     quiet_period, primary_label, *, ...)` takes the store, and for each group runs:
     combine, deliver, store the metadata, then remove the accession runs.
@@ -211,19 +226,11 @@ Decided when it was planned:
 - **P4. Docs.** `docs/source/sources/folder.rst` ("Accession runs and combining")
   describes the metadata store; `docs/source/concepts.rst` the staging layout;
   `docs/source/reference/api.rst` the renamed entries;
-  [`CHANGELOG.md`](CHANGELOG.md) gets Step API, Added (`--metadata-store`) and Removed
-  entries; and Phase 2's export bullet the new names and `StoreMetadataSkeleton`.
+  and Phase 2's export bullet the new names and `StoreMetadataSkeleton`. The
+  [`CHANGELOG.md`](CHANGELOG.md) entries were made with P1–P3.
 
 **Open questions**, each settled in the step named:
 
-- **P3:** if storing the metadata fails after the combined accession is delivered, the
-  group's clean-up moves its accession runs to the error directory while the combined
-  accession stays delivered. Should it instead leave them, so that a retry, which
-  recognises the delivered accession (`DeliverCombined`), only redoes the metadata
-  copy?
-- **P3:** the skeleton keeps the reserved keys (`__labels__`, `__store_levels__`, …),
-  as they are in the accession's `__METADATA__.json`. Is anything else needed by the
-  consumer?
 - **Phase 4:** whether `attach` reads the metadata store is decided when Phase 4 is
   planned.
 

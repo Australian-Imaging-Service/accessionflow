@@ -4,6 +4,7 @@ import logging
 import os
 import platform
 import re
+import shutil
 import typing as ty
 from collections import Counter
 from contextlib import contextmanager
@@ -1602,13 +1603,59 @@ class Accession:
             session's data has already been cleaned up. Only safe to use on a
             staged session directory that this session exclusively owns — never on
             a session loaded from a shared source directory (see
-            :meth:`Resource.unlink`), by default False
+            :meth:`Resource.unlink`). :meth:`copy_metadata_skeleton` copies the same
+            skeleton out of a staged session directory, by default False
         """
         for scan in self.acquisitions.values():
             for resource in scan.resources.values():
                 resource.unlink(remove_dir=keep_metadata)
         for resource in self.session_resources.values():
             resource.unlink(remove_dir=keep_metadata)
+
+    @classmethod
+    def copy_metadata_skeleton(cls, session_dir: Path, dest: Path) -> Path:
+        """Copies the metadata-only skeleton of a staged session directory, the one
+        that :meth:`unlink` with ``keep_metadata=True`` leaves in place: the session
+        directory's own files (its ``__METADATA__.json`` and ``__FIELDS__.json``), and
+        each scan directory with its own files (its ``__METADATA__.json``), but no
+        resource directories. It loads with :meth:`load`, with no resources.
+
+        The directories are told apart as :meth:`load` does: a scan directory's name
+        is ``<scan_id>.<scan_type>``, and a session resource directory's has no dot.
+        Hidden entries are skipped. The files are copied, never hard-linked, so a
+        later change to the session's metadata doesn't change the copy.
+
+        Parameters
+        ----------
+        session_dir : Path
+            the staged session directory
+        dest : Path
+            the skeleton's directory, which is created. Its parent must exist
+
+        Returns
+        -------
+        Path
+            the skeleton's directory, ``dest``
+
+        Raises
+        ------
+        FileExistsError
+            if ``dest`` already exists
+        """
+        dest = Path(dest)
+        dest.mkdir()
+        for item in sorted(Path(session_dir).iterdir()):
+            if item.name.startswith("."):
+                continue
+            if item.is_file():
+                shutil.copyfile(item, dest / item.name)
+            elif item.is_dir() and "." in item.name:
+                scan_dest = dest / item.name
+                scan_dest.mkdir()
+                for scan_item in sorted(item.iterdir()):
+                    if scan_item.is_file() and not scan_item.name.startswith("."):
+                        shutil.copyfile(scan_item, scan_dest / scan_item.name)
+        return dest
 
 
 def fix_long_path(p: str | Path) -> Path:

@@ -23,6 +23,9 @@ contract, so each entry says "CLI unchanged".
 
 ### Added
 
+- 2026-12-01, Phase 1c, P3: `collate folder --metadata-store` (`ACFLOW_METADATA_STORE`),
+  the directory a metadata-only copy of each accession delivered to OUTPUT_DIR is kept
+  in, by default `OUTPUT_DIR/__metadata_store__` (see Staging layout).
 - 2026-11-26, Phase 1, CLI: `collate folder` labels the accessions it collates, for the
   data store given by the new `--store` option (`ACFLOW_STORE`, by default `xnat`,
   one of the installed stores). New options:
@@ -280,6 +283,11 @@ contract, so each entry says "CLI unchanged".
 
 ### Changed
 
+- 2026-12-01, Phase 1c, P3: each combine of `collate folder` also keeps a metadata-only
+  copy of each accession it delivers in the metadata store (`--metadata-store`), for
+  attaching secondary files later. If the copy can't be stored, the accession's
+  accession runs are moved to the error directory, as for any other failure of the
+  combine, and the accession stays delivered.
 - 2026-12-01, documents, `ROADMAP.md` only: adds Phase 1c, "Primary accessions and the
   metadata store" (steps P1–P4), the next step before Phase 2: the folder collate entry
   becomes `collate_primary_accession_run.py::collate_primary_accession_run`, the
@@ -1538,6 +1546,35 @@ left for the next combine.
 
 #### Dated entries
 
+- 2026-12-01, Phase 1c, P3: the metadata store.
+  - `combine_primary_accession_runs(runs_dir, output_dir, error_dir, metadata_store,
+    quiet_period, primary_label, *, ...)`: the new **required** `metadata_store`
+    comes before `quiet_period`. For each group it runs combine, deliver, store the
+    metadata, then remove the accession runs; a failure in any of them moves the
+    group's accession runs to the error directory (`CombineAccessionRuns.clean_up`).
+  - New step `StoreMetadataSkeleton(metadata_store)` (`api/collate/combine.py`,
+    exported from `accessionflow.api.collate`). `check_configuration` refuses a
+    missing store (`None`) or one that isn't a directory. `act(delivered_dir,
+    run_uid) -> Path` copies the delivered accession's skeleton into
+    `metadata_store/__build__/<run_uid>/<name>`, in the store so the rename is on one
+    file system, then renames it to `metadata_store/<name>`, where the name is the hash
+    of the labels alone. An earlier copy is renamed aside, the new one renamed in, then
+    the old one removed, so a copy is never partial (if the rename in fails, the old
+    one is put back). `clean_up(run_uid, error=None)` removes
+    `metadata_store/__build__/<run_uid>`.
+  - New model helper `Accession.copy_metadata_skeleton(session_dir, dest) -> Path`,
+    next to `Accession.unlink`: copies (never hard-links) the skeleton that
+    `unlink(keep_metadata=True)` leaves, i.e. the accession's and each acquisition's
+    own files but no resource directories. A test checks that the two give the same
+    files.
+  - New constant `METADATA_STORE_NAME_DEFAULT = "__metadata_store__"`, exported from
+    `accessionflow.api.collate`.
+  - Decided: the skeleton holds the metadata files as they were saved, reserved keys
+    included, and nothing else, until Phase 4 decides whether `attach` reads the store.
+  - Tests: `model/tests/test_accession.py`, `api/tests/collate/test_combine.py`,
+    `api/tests/test_combine_primary_accession_api.py` and
+    `sources/folder/tests/test_collate_cli.py`. CLI: `--metadata-store` added (see
+    Added).
 - 2026-12-01, Phase 1c, P2: the combine entry is named for the primary accessions it
   combines: `api/combine_accession_api.py::combine_accession_runs` becomes
   `api/combine_primary_accession_api.py::combine_primary_accession_runs`, exported from
@@ -1894,6 +1931,10 @@ left for the next combine.
 
 ### Staging layout
 
+- 2026-12-01, Phase 1c, P3: `collate folder` keeps a metadata-only copy of each
+  combined accession in `OUTPUT_DIR/__metadata_store__/<name>/` (or `--metadata-store`),
+  built in `__metadata_store__/__build__/<run_uid>/`. The later stages skip it, as a
+  `__…__` directory. No need to drain.
 - 2026-11-30, Phase 1, Store-neutral labels, N5: staged accessions are named
   `<hash>[_<suffix>]` instead of `<project>.<subject>.<session>[_<suffix>]`, and
   attach's metadata-only files `<hash>.yaml`; their labels must be in their metadata.

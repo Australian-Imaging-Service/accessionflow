@@ -35,10 +35,16 @@ class Dirs(ty.NamedTuple):
     runs: Path
     output: Path
     errors: Path
+    store: Path
 
 
 def make_dirs(tmp_path: Path) -> Dirs:
-    return Dirs(tmp_path / "runs", tmp_path / "out", tmp_path / "combine-errors")
+    return Dirs(
+        tmp_path / "runs",
+        tmp_path / "out",
+        tmp_path / "combine-errors",
+        tmp_path / "store",
+    )
 
 
 def collate_run(
@@ -104,6 +110,7 @@ def combine(dirs: Dirs, **kwargs: ty.Any) -> list[str]:
         dirs.runs,
         dirs.output,
         dirs.errors,
+        dirs.store,
         timedelta(minutes=10),
         "combined",
         **options,
@@ -114,3 +121,10 @@ def delivered(dirs: Dirs) -> list[str]:
     if not dirs.output.exists():
         return []
     return sorted(p.name for p in dirs.output.iterdir() if p.name != BUILD_NAME_DEFAULT)
+
+
+def stored(dirs: Dirs) -> list[str]:
+    """The names of the copies in the metadata store"""
+    if not dirs.store.exists():
+        return []
+    return sorted(p.name for p in dirs.store.iterdir() if p.name != BUILD_NAME_DEFAULT)

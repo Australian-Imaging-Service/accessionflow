@@ -17,6 +17,7 @@ from accessionflow.api.collate import (
     ListAccessionRuns,
     ReserveBuildDir,
     SelectQuietGroups,
+    StoreMetadataSkeleton,
     remove_accession_runs,
 )
 from accessionflow.api.staging import for_each_accession
@@ -29,6 +30,7 @@ def combine_primary_accession_runs(
     runs_dir: Path,
     output_dir: Path,
     error_dir: Path,
+    metadata_store: Path,
     quiet_period: timedelta,
     primary_label: str,
     *,
@@ -39,21 +41,26 @@ def combine_primary_accession_runs(
 ) -> list[str]:
     """Combines the accession runs of each session that has had no new accession run
     for the quiet period into one accession, ``<name>_<primary_label>``, in the
-    output directory (see ``prefect-migration-docs/CHANGELOG.md``, Phase 1, Combine,
-    and ``prefect-migration-docs/ROADMAP.md``, Phase 1b)
+    output directory, and keeps a metadata-only copy of each in the metadata store,
+    ``<metadata_store>/<name>`` (see ``prefect-migration-docs/CHANGELOG.md``, Phase 1,
+    Combine, and Phase 1c, P3, and ``prefect-migration-docs/ROADMAP.md``, Phase 1b)
 
     1. Makes each step with its configuration, and checks every step's configuration
-       (`Step.check_configuration`), e.g. the primary label and the quiet period,
-       before anything is changed.
+       (`Step.check_configuration`), e.g. the primary label, the quiet period and the
+       metadata store, before anything is changed.
     2. Lists the accession runs, grouped by their labels (`ListAccessionRuns`), and
        selects the quiet groups (`SelectQuietGroups`). If none is quiet, nothing is
        created.
     3. Reserves the combine run's UID by creating its build directory,
        ``<output_dir>/__build__/<run_uid>/`` (`ReserveBuildDir`).
-    4. For each quiet group: `CombineAccessionRuns`, `DeliverCombined` and
-       `remove_accession_runs`. A group that fails has its accession runs moved to
-       ``<error_dir>/<name>_<run_uid>/`` (`CombineAccessionRuns.clean_up`).
-    5. Removes the build directory, however the run ends (`ReserveBuildDir.clean_up`).
+    4. For each quiet group: `CombineAccessionRuns`, `DeliverCombined`,
+       `StoreMetadataSkeleton` and `remove_accession_runs`. A group that fails has its
+       accession runs moved to ``<error_dir>/<name>_<run_uid>/``
+       (`CombineAccessionRuns.clean_up`), even if its combined accession was delivered
+       before the metadata couldn't be stored.
+    5. Removes the build directories, in the output directory and in the metadata
+       store, however the run ends (`ReserveBuildDir.clean_up` and
+       `StoreMetadataSkeleton.clean_up`).
 
     Errors are returned rather than logged: the caller summarises them.
 
@@ -65,6 +72,9 @@ def combine_primary_accession_runs(
         the directory the combined accessions are delivered to
     error_dir : Path
         the directory the accession runs of a group that fails are moved to
+    metadata_store : Path
+        the directory a metadata-only copy of each combined accession is kept in,
+        ``<name>``, replacing an earlier copy of the same session
     quiet_period : timedelta
         how long a group must have had no new accession run before it is combined
     primary_label : str
@@ -88,15 +98,17 @@ def combine_primary_accession_runs(
     Raises
     ------
     ValueError
-        if ``primary_label`` or ``quiet_period`` is invalid. Nothing has been changed
+        if ``primary_label``, ``quiet_period`` or ``metadata_store`` is invalid.
+        Nothing has been changed
     """
     list_runs = ListAccessionRuns(runs_dir)
     select = SelectQuietGroups(quiet_period)
     reserve = ReserveBuildDir(output_dir)
     combine = CombineAccessionRuns(error_dir, on_resource_clash)
     deliver = DeliverCombined(output_dir, primary_label, copy_mode)
+    store = StoreMetadataSkeleton(metadata_store)
     # Every step's configuration is checked before anything is changed
-    for step in (list_runs, select, reserve, combine, deliver):
+    for step in (list_runs, select, reserve, combine, deliver, store):
         step.check_configuration()
     groups = select.act(list_runs.act(), now)
     if not groups:
@@ -104,6 +116,7 @@ def combine_primary_accession_runs(
     with ExitStack() as stack:
         run_uid, build_dir = reserve.act()
         reserve.register_clean_up(stack, build_dir)
+        store.register_clean_up(stack, run_uid)
 
         def combine_group(group: AccessionRunGroup) -> Path:
             with ExitStack() as group_stack:
@@ -111,6 +124,7 @@ def combine_primary_accession_runs(
                 combine.register_clean_up(group_stack, group, run_uid)
                 accession = combine.act(group)
                 delivered = deliver.act(accession, group, build_dir)
+                store.act(delivered, run_uid)
                 remove_accession_runs(group)
             return delivered
 

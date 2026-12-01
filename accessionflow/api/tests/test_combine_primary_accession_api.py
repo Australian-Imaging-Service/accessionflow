@@ -2,6 +2,8 @@
 ``prefect-migration-docs/ROADMAP.md``, Phase 1b, and ``CHANGELOG.md``, Phase 1c, P2). Its
 steps are tested in ``api/tests/collate/test_combine.py``"""
 
+import shutil
+import typing as ty
 from datetime import timedelta
 from pathlib import Path
 
@@ -9,6 +11,7 @@ import pytest
 
 from accessionflow.api import combine_primary_accession_runs
 from accessionflow.api.collate import (
+    COMBINED_FROM_KEY,
     ERROR_MANIFEST,
     AccessionRunGroup,
     CombineAccessionRuns,
@@ -27,9 +30,11 @@ from accessionflow.api.tests.collate.runs import (
     combine,
     delivered,
     make_dirs,
+    stored,
     two_runs_of_s1,
 )
 from accessionflow.model import accession as accession_module
+from accessionflow.model.accession import Accession
 
 
 @pytest.fixture
@@ -46,11 +51,14 @@ def test_combine_primary_accession_runs_quiet_and_recent(
     )  # 01:55, recent
     assert combine(dirs) == []
     assert delivered(dirs) == [f"{S1}_combined"]
+    assert stored(dirs) == [S1]
     assert [g.name for g in ListAccessionRuns(dirs.runs).act()] == [S2]
     assert not any((dirs.output / BUILD_NAME_DEFAULT).iterdir())
+    assert not any((dirs.store / BUILD_NAME_DEFAULT).iterdir())
     # Later, s2 is quiet too
     assert combine(dirs, now=NOW + timedelta(minutes=10)) == []
     assert delivered(dirs) == sorted([f"{S1}_combined", f"{S2}_combined"])
+    assert stored(dirs) == sorted([S1, S2])
     assert ListAccessionRuns(dirs.runs).act() == []
 
 
@@ -112,6 +120,7 @@ def test_combine_primary_accession_runs_nothing_quiet_creates_nothing(
     assert combine(dirs) == []
     assert not dirs.output.exists()
     assert not dirs.errors.exists()
+    assert not dirs.store.exists()
 
 
 def test_combine_primary_accession_runs_arrival_during_combine_waits(
@@ -139,13 +148,72 @@ def test_combine_primary_accession_runs_bad_arguments_change_nothing(
     tmp_path: Path, dirs: Dirs, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     group = two_runs_of_s1(tmp_path, dirs, monkeypatch)
-    with pytest.raises(ValueError, match="Primary label"):
-        combine_primary_accession_runs(
-            dirs.runs, dirs.output, dirs.errors, timedelta(0), "a_b", now=NOW
-        )
-    with pytest.raises(ValueError, match="negative"):
-        combine_primary_accession_runs(
-            dirs.runs, dirs.output, dirs.errors, timedelta(-1), "combined", now=NOW
-        )
+    bad: list[tuple[str, ty.Any, timedelta, str]] = [
+        ("Primary label", dirs.store, timedelta(0), "a_b"),
+        ("negative", dirs.store, timedelta(-1), "combined"),
+        ("metadata store is required", None, timedelta(0), "combined"),
+    ]
+    for match, store, quiet_period, primary_label in bad:
+        with pytest.raises(ValueError, match=match):
+            combine_primary_accession_runs(
+                dirs.runs,
+                dirs.output,
+                dirs.errors,
+                store,
+                quiet_period,
+                primary_label,
+                now=NOW,
+            )
     assert all(d.exists() for d in group.run_dirs)
     assert not dirs.output.exists()
+    assert not dirs.store.exists()
+
+
+def test_combine_primary_accession_runs_stores_the_metadata(
+    tmp_path: Path, dirs: Dirs, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A metadata-only copy of each combined accession is kept in the metadata store,
+    named by its labels alone, and a later combine of the same session replaces it
+    (Phase 1c, P3)"""
+    two_runs_of_s1(tmp_path, dirs, monkeypatch)
+    assert combine(dirs) == []
+    copy = Accession.load(dirs.store / S1)
+    assert copy.labels == Accession.load(dirs.output / f"{S1}_combined").labels
+    assert sorted(copy.acquisitions) == ["a", "b"]
+    assert all(not a.resources for a in copy.acquisitions.values())
+    assert copy.metadata[COMBINED_FROM_KEY] == [f"{S1}_{UID_1}", f"{S1}_{UID_2}"]
+
+    # A later stage consumes the delivered accession, then more files arrive for the
+    # session
+    shutil.rmtree(dirs.output / f"{S1}_combined")
+    late = "20261126030000_dddddd"
+    collate_run(tmp_path, dirs, monkeypatch, late, {"s1/c.json": '{"c": 3}'})
+    assert combine(dirs, now=NOW + timedelta(hours=2)) == []
+    assert stored(dirs) == [S1]
+    copy = Accession.load(dirs.store / S1)
+    assert copy.metadata[COMBINED_FROM_KEY] == [f"{S1}_{late}"]
+    assert sorted(copy.acquisitions) == ["c"]
+
+
+def test_combine_primary_accession_runs_store_failure_moves_the_runs(
+    tmp_path: Path, dirs: Dirs, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """If the metadata can't be stored, the group's accession runs are moved to the
+    error directory, and the combined accession stays delivered"""
+    group = two_runs_of_s1(tmp_path, dirs, monkeypatch)
+
+    def fail(cls: type[Accession], session_dir: Path, dest: Path) -> Path:
+        raise OSError("store unavailable")
+
+    monkeypatch.setattr(Accession, "copy_metadata_skeleton", classmethod(fail))
+    (error,) = combine(dirs)
+    assert "store unavailable" in error
+    assert delivered(dirs) == [f"{S1}_combined"]
+    assert stored(dirs) == []
+    (moved,) = dirs.errors.iterdir()
+    assert sorted(p.name for p in moved.iterdir()) == sorted(
+        [ERROR_MANIFEST] + [d.name for d in group.run_dirs]
+    )
+    assert not (dirs.store / BUILD_NAME_DEFAULT).exists() or not any(
+        (dirs.store / BUILD_NAME_DEFAULT).iterdir()
+    )

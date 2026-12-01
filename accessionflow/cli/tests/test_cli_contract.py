@@ -43,6 +43,8 @@ ADDED: dict[str, set[str]] = {
         "--session",
         "--scan",
         "--constant-project-id",
+        # Phase 1c, P3: the metadata store
+        "--metadata-store",
     },
     "collate orthanc": set(),
     "label xnat": set(),

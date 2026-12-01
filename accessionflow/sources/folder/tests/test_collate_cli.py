@@ -74,6 +74,12 @@ def test_collate_folder_delivers_labelled_combined_accessions(tmp_path: Path) ->
     # The accession runs were combined, and the files consumed
     assert _names(out / "__runs__") == []
     assert not list(inbox.rglob("*.json"))
+    # A metadata-only copy of each is in the metadata store, which the later stages
+    # skip (Phase 1c, P3)
+    assert _names(out / "__metadata_store__") == sorted([S1, S2])
+    copy = Accession.load(out / "__metadata_store__" / S1)
+    assert sorted(copy.acquisitions) == ["a", "b"]
+    assert all(not a.resources for a in copy.acquisitions.values())
 
 
 def test_collate_folder_combines_after_the_wait_period(
@@ -228,6 +234,7 @@ def test_collate_folder_passes_the_defaults(
         out / "__runs__",
         out,
         out / "__error__",
+        out / "__metadata_store__",
         timedelta(0),
         "combined",
     )
@@ -250,6 +257,7 @@ def test_collate_folder_reads_its_options_from_the_environment(
             "ACFLOW_PRIMARY_LABEL": "final",
             "ACFLOW_WAIT_PERIOD": "30",
             "ACFLOW_RUNS_DIR": str(tmp_path / "runs"),
+            "ACFLOW_METADATA_STORE": str(tmp_path / "store"),
             "ACFLOW_WORKING_DIR": str(tmp_path / "work"),
             "ACFLOW_UNPROCESSED_DIR": str(tmp_path / "left"),
             "ACFLOW_ERROR_DIR": str(tmp_path / "failed"),
@@ -278,6 +286,7 @@ def test_collate_folder_reads_its_options_from_the_environment(
         tmp_path / "runs",
         out,
         tmp_path / "failed",
+        tmp_path / "store",
         timedelta(seconds=30),
         "final",
     )

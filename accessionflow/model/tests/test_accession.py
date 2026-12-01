@@ -287,6 +287,49 @@ def test_unlink_keep_metadata(tmp_path: Path, imaging_session: Accession) -> Non
         )
 
 
+def test_copy_metadata_skeleton_matches_unlink_keep_metadata(
+    tmp_path: Path, imaging_session: Accession
+) -> None:
+    """copy_metadata_skeleton copies the skeleton that unlink(keep_metadata=True)
+    leaves, so the two can't drift apart: the same files, with the same contents, and
+    no resource directories (Phase 1c, P3)"""
+    for scan in imaging_session.acquisitions.values():
+        assert "SeriesDescription" in scan.metadata
+    saved, session_dir = imaging_session.save(tmp_path / "staged")
+    # Named as the staged directory is, as Accession.load needs
+    (tmp_path / "skeletons").mkdir()
+    dest = tmp_path / "skeletons" / session_dir.name
+    skeleton = Accession.copy_metadata_skeleton(session_dir, dest)
+    assert skeleton == dest
+    # The data is untouched by the copy
+    assert all(
+        resource.fileset.parent.exists()
+        for scan in saved.acquisitions.values()
+        for resource in scan.resources.values()
+    )
+
+    saved.unlink(keep_metadata=True)
+
+    def tree(directory: Path) -> dict[str, bytes | None]:
+        return {
+            str(p.relative_to(directory)): p.read_bytes() if p.is_file() else None
+            for p in directory.rglob("*")
+        }
+
+    assert tree(skeleton) == tree(session_dir)
+    reloaded = Accession.load(skeleton)
+    assert reloaded.labels == saved.labels
+    assert sorted(reloaded.acquisitions) == sorted(saved.acquisitions)
+    for scan_id, scan in reloaded.acquisitions.items():
+        assert scan.resources == {}
+        assert (
+            scan.metadata["SeriesDescription"]
+            == imaging_session.acquisitions[scan_id].metadata["SeriesDescription"]
+        )
+    with pytest.raises(FileExistsError):
+        Accession.copy_metadata_skeleton(session_dir, skeleton)
+
+
 CLASH_SCAN_ID = "1"
 CLASH_SCAN_TYPE = "a-type"
 CLASH_RESOURCE_NAME = "FILE"
