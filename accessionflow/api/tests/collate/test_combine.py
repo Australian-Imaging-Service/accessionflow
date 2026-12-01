@@ -1,6 +1,6 @@
 """Tests of the combine steps (see ``prefect-migration-docs/CHANGELOG.md``, Phase 1,
 Combine, and ``prefect-migration-docs/ROADMAP.md``, Phase 1b). The combine API entry is
-tested in ``api/tests/test_combine_accession_api.py``"""
+tested in ``api/tests/test_combine_primary_accession_api.py``"""
 
 import json
 import pickle

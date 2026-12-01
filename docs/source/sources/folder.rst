@@ -75,7 +75,7 @@ What can't be delivered is kept, never deleted:
 The directories whose names start with ``__`` are skipped by the later stages. From
 Python, the two parts are
 ``accessionflow.sources.folder.api.collate_primary_accession_run`` and
-``accessionflow.api.combine_accession_runs`` (see :doc:`/reference/api`).
+``accessionflow.api.combine_primary_accession_runs`` (see :doc:`/reference/api`).
 
 
 .. _source-folder-grouping:

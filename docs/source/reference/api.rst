@@ -19,7 +19,7 @@ the folder source's was, when it moves onto the same steps.
 
 .. autofunction:: accessionflow.sources.orthanc.api.collate
 
-.. autofunction:: accessionflow.api.combine_accession_runs
+.. autofunction:: accessionflow.api.combine_primary_accession_runs
 
 
 Stages

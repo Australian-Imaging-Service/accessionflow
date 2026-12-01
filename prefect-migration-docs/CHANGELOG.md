@@ -826,6 +826,8 @@ contract, so each entry says "CLI unchanged".
 
 ### Removed
 
+- 2026-12-01, Phase 1c, P2: the `combine_accession_runs` export of `accessionflow.api`
+  and its module `api/combine_accession_api.py`, renamed (see Step API), with no alias.
 - 2026-12-01, Phase 1c, P1: the `collate_accession_run` export of
   `accessionflow.sources.folder.api` and its module
   `sources/folder/api/collate_accession_run.py`, renamed (see Step API), with no alias.
@@ -1536,6 +1538,11 @@ left for the next combine.
 
 #### Dated entries
 
+- 2026-12-01, Phase 1c, P2: the combine entry is named for the primary accessions it
+  combines: `api/combine_accession_api.py::combine_accession_runs` becomes
+  `api/combine_primary_accession_api.py::combine_primary_accession_runs`, exported from
+  `accessionflow.api`. Its arguments and behaviour are unchanged. Its tests are in
+  `api/tests/test_combine_primary_accession_api.py`. CLI unchanged.
 - 2026-12-01, Phase 1c, P1: the folder source's collate entry is named for the primary
   file source it collates, whose files carry enough metadata to label them:
   `sources/folder/api/collate_accession_run.py::collate_accession_run` becomes

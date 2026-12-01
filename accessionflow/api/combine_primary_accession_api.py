@@ -22,10 +22,10 @@ from accessionflow.api.collate import (
 from accessionflow.api.staging import for_each_accession
 from accessionflow.helpers.arg_types import ClashSpec, OnResourceClash
 
-__all__ = ["combine_accession_runs"]
+__all__ = ["combine_primary_accession_runs"]
 
 
-def combine_accession_runs(
+def combine_primary_accession_runs(
     runs_dir: Path,
     output_dir: Path,
     error_dir: Path,

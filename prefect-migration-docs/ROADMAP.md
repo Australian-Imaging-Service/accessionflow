@@ -143,7 +143,7 @@ the pickle and retry contract tests, an extension of the CLI snapshot test, and 
 
 ## Phase 1c: Primary accessions and the metadata store
 
-Status: In progress (2026-12-01): P1 done. The next step, before Phase 2.
+Status: In progress (2026-12-01): P1 and P2 done. The next step, before Phase 2.
 
 The folder collate is for a **primary** file source: files that carry enough metadata to
 work out their project, subject, session, etc., e.g. DICOM. So its two entries are named
@@ -180,11 +180,15 @@ Decided when it was planned:
   and `test_collate_cli.py`), the docstrings, `docs/source/reference/api.rst` and
   `docs/source/sources/folder.rst` follow, as do the patched name in
   `cli/tests/test_loop_interval.py` and the comment in `api/label_api.py`.
-- **P2. Rename the combine entry.** `accessionflow/api/combine_accession_api.py` becomes
+- **P2. Rename the combine entry.** Done (2026-12-01), recorded in
+  [`CHANGELOG.md`](CHANGELOG.md) (Removed and Step API).
+  `accessionflow/api/combine_accession_api.py` becomes
   `combine_primary_accession_api.py`, and `combine_accession_runs`
   `combine_primary_accession_runs`, exported from `accessionflow.api`. The folder
   `collate_cli.py`, the tests (`api/tests/test_combine_accession_api.py` becomes
-  `test_combine_primary_accession_api.py`; `runs.py`) and the docs follow.
+  `test_combine_primary_accession_api.py`; `runs.py`, `test_collate_cli.py` and the
+  docstring of `api/tests/collate/test_combine.py`), the docs and the docstring of
+  `collate_primary_accession_run` follow.
 - **P3. The metadata store.**
   - A step, `StoreMetadataSkeleton(metadata_store)` (`api/collate/combine.py`): its
     check refuses a missing `metadata_store`; `act(delivered_dir, build_dir) -> Path`
@@ -400,8 +404,8 @@ Status: Planned.
 - Rewrite the "Python API" and "Data that is already staged" sections of `MIGRATING.md`
   for the step API and any changes to the staging layout.
 - Remove any internal helpers that are no longer used.
-- Consider a separate `combine` CLI stage, running `combine_accession_runs` on its own
-  schedule, if the flows repository shows it's needed (Phase 1b, A4).
+- Consider a separate `combine` CLI stage, running `combine_primary_accession_runs` on
+  its own schedule, if the flows repository shows it's needed (Phase 1b, A4).
 
 ## Open questions
 

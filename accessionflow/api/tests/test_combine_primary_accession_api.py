@@ -1,13 +1,13 @@
-"""Tests of the combine API entry, `combine_accession_runs` (see
-``prefect-migration-docs/ROADMAP.md``, Phase 1b). Its steps are tested in
-``api/tests/collate/test_combine.py``"""
+"""Tests of the combine API entry, `combine_primary_accession_runs` (see
+``prefect-migration-docs/ROADMAP.md``, Phase 1b, and ``CHANGELOG.md``, Phase 1c, P2). Its
+steps are tested in ``api/tests/collate/test_combine.py``"""
 
 from datetime import timedelta
 from pathlib import Path
 
 import pytest
 
-from accessionflow.api import combine_accession_runs
+from accessionflow.api import combine_primary_accession_runs
 from accessionflow.api.collate import (
     ERROR_MANIFEST,
     AccessionRunGroup,
@@ -37,7 +37,7 @@ def dirs(tmp_path: Path) -> Dirs:
     return make_dirs(tmp_path)
 
 
-def test_combine_accession_runs_quiet_and_recent(
+def test_combine_primary_accession_runs_quiet_and_recent(
     tmp_path: Path, dirs: Dirs, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     two_runs_of_s1(tmp_path, dirs, monkeypatch)  # quiet since 01:30
@@ -54,7 +54,7 @@ def test_combine_accession_runs_quiet_and_recent(
     assert ListAccessionRuns(dirs.runs).act() == []
 
 
-def test_combine_accession_runs_failed_group_moved_to_errors(
+def test_combine_primary_accession_runs_failed_group_moved_to_errors(
     tmp_path: Path, dirs: Dirs, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     collate_run(tmp_path, dirs, monkeypatch, UID_1, {"s1/a.json": '{"a": 1}'})
@@ -94,7 +94,7 @@ def test_combine_refuses_a_hash_collision(
     assert moved.name.startswith(f"{collided}_")
 
 
-def test_combine_accession_runs_raise_errors(
+def test_combine_primary_accession_runs_raise_errors(
     tmp_path: Path, dirs: Dirs, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     collate_run(tmp_path, dirs, monkeypatch, UID_1, {"s1/a.json": '{"a": 1}'})
@@ -105,7 +105,7 @@ def test_combine_accession_runs_raise_errors(
     assert not any((dirs.output / BUILD_NAME_DEFAULT).iterdir())
 
 
-def test_combine_accession_runs_nothing_quiet_creates_nothing(
+def test_combine_primary_accession_runs_nothing_quiet_creates_nothing(
     tmp_path: Path, dirs: Dirs, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     collate_run(tmp_path, dirs, monkeypatch, UID_3, {"s1/a.json": "{}"})
@@ -114,7 +114,7 @@ def test_combine_accession_runs_nothing_quiet_creates_nothing(
     assert not dirs.errors.exists()
 
 
-def test_combine_accession_runs_arrival_during_combine_waits(
+def test_combine_primary_accession_runs_arrival_during_combine_waits(
     tmp_path: Path, dirs: Dirs, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """An accession run delivered after the listing is left for the next combine"""
@@ -135,16 +135,16 @@ def test_combine_accession_runs_arrival_during_combine_waits(
     assert [d.name for d in left.run_dirs] == [f"{S1}_{late}"]
 
 
-def test_combine_accession_runs_bad_arguments_change_nothing(
+def test_combine_primary_accession_runs_bad_arguments_change_nothing(
     tmp_path: Path, dirs: Dirs, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     group = two_runs_of_s1(tmp_path, dirs, monkeypatch)
     with pytest.raises(ValueError, match="Primary label"):
-        combine_accession_runs(
+        combine_primary_accession_runs(
             dirs.runs, dirs.output, dirs.errors, timedelta(0), "a_b", now=NOW
         )
     with pytest.raises(ValueError, match="negative"):
-        combine_accession_runs(
+        combine_primary_accession_runs(
             dirs.runs, dirs.output, dirs.errors, timedelta(-1), "combined", now=NOW
         )
     assert all(d.exists() for d in group.run_dirs)

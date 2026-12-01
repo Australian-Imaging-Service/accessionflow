@@ -15,7 +15,9 @@ from accessionflow.api.collate import (
     list_input_files,
     list_source_roots,
 )
-from accessionflow.api.combine_accession_api import combine_accession_runs
+from accessionflow.api.combine_primary_accession_api import (
+    combine_primary_accession_runs,
+)
 from accessionflow.cli.aliases import resolve_deprecated_alias
 from accessionflow.cli.collate_cli import collate_group, collate_options
 from accessionflow.cli.label_options import neutral_label_options, neutral_labels
@@ -502,7 +504,7 @@ def collate_cmd(
             conversion_map=conversion_map_from(conversions),
             raise_errors=raise_errors,
         )
-        errors += combine_accession_runs(
+        errors += combine_primary_accession_runs(
             runs_dir,
             output_dir,
             error_dir,

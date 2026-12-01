@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from fileformats.application import Json
 
-from accessionflow.api import combine_accession_runs
+from accessionflow.api import combine_primary_accession_runs
 from accessionflow.api.collate import AccessionRunGroup, ListAccessionRuns
 from accessionflow.api.collate import claim as claim_module
 from accessionflow.api.staging import BUILD_NAME_DEFAULT
@@ -100,7 +100,7 @@ def two_runs_of_s1(
 def combine(dirs: Dirs, **kwargs: ty.Any) -> list[str]:
     options: dict[str, ty.Any] = dict(now=NOW)
     options.update(kwargs)
-    return combine_accession_runs(
+    return combine_primary_accession_runs(
         dirs.runs,
         dirs.output,
         dirs.errors,
