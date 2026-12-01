@@ -280,6 +280,13 @@ contract, so each entry says "CLI unchanged".
 
 ### Changed
 
+- 2026-12-01, documents, `ROADMAP.md` only: adds Phase 1c, "Primary accessions and the
+  metadata store" (steps P1–P4), the next step before Phase 2: the folder collate entry
+  becomes `collate_primary_accession_run.py::collate_primary_accession_run`, the
+  combine entry `combine_primary_accession_api.py::combine_primary_accession_runs`, and
+  combining keeps a metadata-only skeleton of each combined accession in a required
+  metadata store (`--metadata-store`, by default `OUTPUT_DIR/__metadata_store__`), for
+  `attach` (Phase 4). PR: pending.
 - 2026-12-01, Phase 1b, A5, documents: `docs/source/sources/folder.rst` has a new
   section, "Accession runs and combining": a run claims the files into
   `--working-dir`, delivers accession runs `<name>_<run-uid>` to `--runs-dir`, and the

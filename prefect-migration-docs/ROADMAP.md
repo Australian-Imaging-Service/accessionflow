@@ -22,8 +22,8 @@ changes that have been made.
 - Each phase and item has a status: `Planned`, `In progress` or `Done`.
 - When a PR implements an item, it updates the item's status here and adds an entry to
   [`CHANGELOG.md`](CHANGELOG.md) in the same PR.
-- Phases are worked on in order. Phase 2 is detailed. Later phases are outlines,
-  detailed here when their work starts.
+- Phases are worked on in order. Phases 1c and 2 are detailed. Later phases are
+  outlines, detailed here when their work starts.
 - A phase is removed from this document once it is done. Its record is in
   [`CHANGELOG.md`](CHANGELOG.md).
 - Line numbers cited for current code are as of commit `670a0e4` on `main`.
@@ -126,6 +126,7 @@ The phases follow the pipeline order:
 | 0 | Foundations: these documents, the shared `api/staging.py` and `cli/runner.py`. See [`CHANGELOG.md`](CHANGELOG.md) | Done |
 | 1 | Collate, core and folder source. See [`CHANGELOG.md`](CHANGELOG.md#phase-1-collate-core-and-folder-source) | Done |
 | 1b | Accession runs and the combine API. See [`CHANGELOG.md`](CHANGELOG.md#phase-1b-accession-runs-and-the-combine-api) | Done |
+| 1c | [Primary accessions and the metadata store](#phase-1c-primary-accessions-and-the-metadata-store) | Planned |
 | 2 | [Collate step API hand-off](#phase-2-collate-step-api-hand-off) to the flows repository, proving the pattern before it is repeated | Planned |
 | 3 | [Collate, Orthanc source](#phase-3-collate-orthanc-source) | Planned |
 | 4 | [Attach](#phase-4-attach) | Planned |
@@ -140,13 +141,94 @@ Each of phases 3–9 ends with the same hand-off as Phase 2: exports, API refere
 the pickle and retry contract tests, an extension of the CLI snapshot test, and a
 **Step API** changelog entry.
 
+## Phase 1c: Primary accessions and the metadata store
+
+Status: Planned (2026-12-01). The next step, before Phase 2.
+
+The folder collate is for a **primary** file source: files that carry enough metadata to
+work out their project, subject, session, etc., e.g. DICOM. So its two entries are named
+for it. Secondary files, which can't be labelled on their own (e.g. raw PET list-mode
+files), are attached later from the primary accessions' metadata (Phase 4, `attach`).
+So the combine entry keeps a metadata-only copy of each combined accession in a
+**metadata store**, for that process to read, separate from the staging directories
+the later stages consume.
+
+Decided when it was planned:
+
+- The metadata-only copy is a **skeleton**, as `--unlink-source keep-metadata` leaves:
+  the accession directory with its `__METADATA__.json` and `__FIELDS__.json`, and each
+  acquisition directory with its `__METADATA__.json` (which holds the metadata collated
+  from its resources), but no resource directories. `Accession.load` already loads
+  skeletons, and `attach` already uses them.
+- In the store, a copy is named `<name>`, the hash of the labels alone, so it can be
+  found by its labels; a newer combine of the same session replaces it atomically.
+- `metadata_store` is **required**: a parameter of `combine_primary_accession_runs`,
+  and in `collate folder` `--metadata-store` (`ACFLOW_METADATA_STORE`), by default
+  `OUTPUT_DIR/__metadata_store__`.
+- The modules and the entry functions are renamed; the steps keep their source-neutral
+  names.
+
+**Steps.** Each one is reviewed and recorded on its own, and leaves the tests passing:
+
+- **P1. Rename the primary collate entry.**
+  `sources/folder/api/collate_accession_run.py` becomes
+  `collate_primary_accession_run.py`, and `collate_accession_run()`
+  `collate_primary_accession_run()`. Its exports, the folder `collate_cli.py`, the
+  tests (`sources/folder/tests/test_collate_accession_run.py` becomes
+  `test_collate_primary_accession_run.py`; the callers in `api/tests/collate/runs.py`
+  and `test_collate_cli.py`), the docstrings, `docs/source/reference/api.rst` and
+  `docs/source/sources/folder.rst` follow.
+- **P2. Rename the combine entry.** `accessionflow/api/combine_accession_api.py` becomes
+  `combine_primary_accession_api.py`, and `combine_accession_runs`
+  `combine_primary_accession_runs`, exported from `accessionflow.api`. The folder
+  `collate_cli.py`, the tests (`api/tests/test_combine_accession_api.py` becomes
+  `test_combine_primary_accession_api.py`; `runs.py`) and the docs follow.
+- **P3. The metadata store.**
+  - A step, `StoreMetadataSkeleton(metadata_store)` (`api/collate/combine.py`): its
+    check refuses a missing `metadata_store`; `act(delivered_dir, build_dir) -> Path`
+    copies the delivered combined accession's skeleton into the build directory, then
+    moves it into `metadata_store/<name>`, replacing an existing copy (the old one is
+    renamed aside, the new one renamed in, then the old one removed), so a reader never
+    sees a partial copy. The skeleton copy is a model helper next to
+    `Accession.unlink(keep_metadata=...)`, e.g. `Accession.save_metadata_skeleton(dest)`,
+    so the two can't drift.
+  - `combine_primary_accession_runs(runs_dir, output_dir, error_dir, metadata_store,
+    quiet_period, primary_label, *, ...)` takes the store, and for each group runs:
+    combine, deliver, store the metadata, then remove the accession runs.
+  - `collate folder` gets `--metadata-store` (`ACFLOW_METADATA_STORE`), by default
+    `OUTPUT_DIR/__metadata_store__`, which the later stages skip like the other
+    `__…__` directories. The CLI contract test's `ADDED` set gains it.
+  - Tests: the skeleton's contents (no resource directories; it loads with
+    `Accession.load`); a later combine of the same session replaces the copy; the
+    store's copy has the delivered accession's labels; the CLI default and environment
+    variable.
+- **P4. Docs.** `docs/source/sources/folder.rst` ("Accession runs and combining")
+  describes the metadata store; `docs/source/concepts.rst` the staging layout;
+  `docs/source/reference/api.rst` the renamed entries;
+  [`CHANGELOG.md`](CHANGELOG.md) gets Step API, Added (`--metadata-store`) and Removed
+  entries; and Phase 2's export bullet the new names and `StoreMetadataSkeleton`.
+
+**Open questions**, each settled in the step named:
+
+- **P3:** if storing the metadata fails after the combined accession is delivered, the
+  group's clean-up moves its accession runs to the error directory while the combined
+  accession stays delivered. Should it instead leave them, so that a retry, which
+  recognises the delivered accession (`DeliverCombined`), only redoes the metadata
+  copy?
+- **P3:** the skeleton keeps the reserved keys (`__labels__`, `__store_levels__`, …),
+  as they are in the accession's `__METADATA__.json`. Is anything else needed by the
+  consumer?
+- **Phase 4:** whether `attach` reads the metadata store is decided when Phase 4 is
+  planned.
+
 ## Phase 2: Collate step API hand-off
 
 Status: Planned.
 
-- Export the Phase 1 and 1b steps and composites from `accessionflow.api.collate`
-  (`__all__`), including the combine step classes, and document them, with the two
-  entries `collate_accession_run` and `combine_accession_runs`, in
+- Export the Phase 1, 1b and 1c steps and composites from `accessionflow.api.collate`
+  (`__all__`), including the combine step classes and `StoreMetadataSkeleton`, and
+  document them, with the two entries `collate_primary_accession_run` and
+  `combine_primary_accession_runs` (named by Phase 1c), in
   `docs/source/reference/api.rst`.
 - **Pickle contract test**: each step's arguments and return values round-trip through
   `pickle`, including `Accession`, `FileSet`, `Path` and the option types, and so do
@@ -173,8 +255,10 @@ repository. A Prefect schedule takes the place of `--loop` there.
 Status: Planned. Outline.
 
 The current entry points are `sources/orthanc/api/collate_api.py::collate()` (to be
-renamed `collate_accession_run.py::collate_accession_run()`, as the folder source's is
-in [Phase 1b](CHANGELOG.md#phase-1b-accession-runs-and-the-combine-api)) and
+renamed `collate_primary_accession_run.py::collate_primary_accession_run()`: Orthanc's
+DICOM is a primary source, and the folder source's entry is renamed so in
+[Phase 1b](CHANGELOG.md#phase-1b-accession-runs-and-the-combine-api) and
+[Phase 1c](#phase-1c-primary-accessions-and-the-metadata-store)) and
 `sources/orthanc/staging.py::stage_studies()` (L63-526), which does all the work in
 nested closures. The expected steps are:
 
@@ -227,6 +311,11 @@ rebuilt from the YAML files in `__metadata__/` for accessions whose directories 
 been removed. Split into listing both kinds of accession (batch), then one step per
 accession that attaches the matching files, saves the accession and unlinks the
 attached source files. The second loop then goes away.
+
+The metadata store of [Phase 1c](#phase-1c-primary-accessions-and-the-metadata-store),
+the skeletons of the combined primary accessions, is meant for this stage: whether
+`attach` reads it, in place of or beside `__metadata__/`, is decided when this phase is
+planned.
 
 ## Phase 5: Label
 
