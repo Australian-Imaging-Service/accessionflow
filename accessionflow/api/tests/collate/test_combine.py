@@ -30,7 +30,7 @@ from accessionflow.helpers.remotes import LocalSessionListing
 from accessionflow.helpers.run_uid import staged_name
 from accessionflow.model import accession as accession_module
 from accessionflow.model.accession import Accession
-from accessionflow.sources.folder.api.collate_api import collate
+from accessionflow.sources.folder.api.collate_accession_run import collate_accession_run
 
 LABEL_FIELDS = {"project": "project", "subject": "sess", "session": "visit"}
 CONSTANT_LABELS = {"project": "P", "session": "V1"}
@@ -79,7 +79,7 @@ def _collate(
         table_path.write_text(table)
         tables = [MetadataTable(str(table_path), "accession", "Session=sess")]
     monkeypatch.setattr(claim_module, "make_run_uid", lambda: run_uid)
-    errors = collate(
+    errors = collate_accession_run(
         paths,
         dirs.runs,
         tmp_path / "work",

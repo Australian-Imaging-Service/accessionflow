@@ -10,7 +10,7 @@ workflow to run the same stages (see :doc:`/developer/data_model`).
 Sources
 ~~~~~~~
 
-.. autofunction:: accessionflow.sources.folder.api.collate
+.. autofunction:: accessionflow.sources.folder.api.collate_accession_run
 
 .. autofunction:: accessionflow.sources.orthanc.api.collate
 

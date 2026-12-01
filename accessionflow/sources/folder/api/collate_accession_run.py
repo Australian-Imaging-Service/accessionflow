@@ -1,4 +1,5 @@
-"""Collates files found in local or mounted folders into accessions"""
+"""Collates one accession run: the files found in local or mounted folders, into
+accessions delivered to the accession-runs directory"""
 
 import typing as ty
 from contextlib import ExitStack
@@ -38,7 +39,7 @@ DEFAULT_RESOURCE_FIELD: tuple[IDSpec, ...] = ()
 _DEFAULT_DATATYPES: tuple[type[FileSet], ...] = (DicomSeries,)
 
 
-def collate(
+def collate_accession_run(
     input_files: ty.Sequence[Path],
     output_dir: Path,
     working_dir: Path,
@@ -68,8 +69,10 @@ def collate(
     ) = None,
     raise_errors: bool = False,
 ) -> list[str]:
-    """Collates the given files into labelled accessions and delivers them to the
-    output directory, running the collate steps in order (see
+    """Collates one accession run: the given files into labelled accessions, delivered
+    to the output directory, the accession-runs directory, as ``<name>_<run_uid>``.
+    `combine_run_accessions` joins the runs of each session once it is quiet. Runs the
+    collate steps in order (see
     ``prefect-migration-docs/CHANGELOG.md``, Phase 1, Composites)
 
     1. Makes each step with its configuration, and checks every step's configuration
@@ -143,7 +146,7 @@ def collate(
         ``path_metadata_regex``, and join the rows of a table whose 'ImagePath' column
         holds spreadsheet HYPERLINK() formulas to them::
 
-            collate(
+            collate_accession_run(
                 ...,
                 path_metadata_regex=[
                     PathMetadataRegex(

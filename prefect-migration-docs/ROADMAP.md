@@ -125,7 +125,7 @@ The phases follow the pipeline order:
 | --- | --- | --- |
 | 0 | Foundations: these documents, the shared `api/staging.py` and `cli/runner.py`. See [`CHANGELOG.md`](CHANGELOG.md) | Done |
 | 1 | Collate, core and folder source. See [`CHANGELOG.md`](CHANGELOG.md#phase-1-collate-core-and-folder-source) | Done |
-| 1b | [Accession runs and the combine API](#phase-1b-accession-runs-and-the-combine-api) | Planned |
+| 1b | [Accession runs and the combine API](#phase-1b-accession-runs-and-the-combine-api) | In progress |
 | 2 | [Collate step API hand-off](#phase-2-collate-step-api-hand-off) to the flows repository, proving the pattern before it is repeated | Planned |
 | 3 | [Collate, Orthanc source](#phase-3-collate-orthanc-source) | Planned |
 | 4 | [Attach](#phase-4-attach) | Planned |
@@ -142,7 +142,7 @@ the pickle and retry contract tests, an extension of the CLI snapshot test, and 
 
 ## Phase 1b: Accession runs and the combine API
 
-Status: Planned (2026-12-01). The next step, before Phase 2.
+Status: In progress (2026-12-01): A1 is done. The next step, before Phase 2.
 
 Collate has two parts: a run of one batch of files into **accession runs**, each
 delivered to the accession-runs directory as `<name>_<run_uid>`; and **combining** the
@@ -168,7 +168,8 @@ Decided when it was planned:
 
 **Steps.** Each one is reviewed and recorded on its own, and leaves the tests passing:
 
-- **A1. Rename the folder collate entry.**
+- **A1. Rename the folder collate entry.** Done (2026-12-01), recorded in
+  [`CHANGELOG.md`](CHANGELOG.md) (Removed and Step API).
   `sources/folder/api/collate_api.py` becomes `collate_accession_run.py`, and its
   `collate()` becomes `collate_accession_run()`. `sources/folder/api/__init__.py`, the
   folder `collate_cli.py`, the tests that import it (e.g.

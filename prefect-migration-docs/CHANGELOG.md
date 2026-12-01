@@ -807,6 +807,9 @@ contract, so each entry says "CLI unchanged".
 
 ### Removed
 
+- 2026-12-01, Phase 1b, A1: the `collate` export of `accessionflow.sources.folder.api`
+  and its module `sources/folder/api/collate_api.py`, renamed (see Step API). Orthanc's
+  `collate_api.py` is unchanged until Phase 3.
 - 2026-11-30, Phase 1, Store-neutral labels, N5: `split_name_suffix`,
   `Accession._labels_from_dirname`, `Accession.LEGACY_LABEL_LEVELS` and
   `SessionListing.ids`: a staged name is no longer parsed into labels.
@@ -1502,6 +1505,13 @@ left for the next combine.
 `helpers/tests/test_run_uid.py` and `model/tests/test_labels.py`.
 
 #### Dated entries
+
+- 2026-12-01, Phase 1b, A1: the folder source's collate entry, which processes one
+  accession run, is renamed for what it does:
+  `sources/folder/api/collate_api.py::collate` becomes
+  `sources/folder/api/collate_accession_run.py::collate_accession_run`, exported from
+  `accessionflow.sources.folder.api`. Its arguments and behaviour are unchanged. Its
+  tests are in `sources/folder/tests/test_collate_accession_run.py`. CLI unchanged.
 
 - 2026-11-30, Phase 1, Store-neutral labels, N5:
   - added, in `accessionflow.helpers.run_uid`: `staged_name(labels) -> str`,
