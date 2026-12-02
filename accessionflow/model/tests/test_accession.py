@@ -8,9 +8,8 @@ from pathlib import Path
 
 import pydicom
 import pytest
-import yaml
 from fileformats.application import Json
-from fileformats.core import Loaded, extra_implementation, from_mime
+from fileformats.core import Loaded, extra_implementation, from_mime, from_paths
 from fileformats.generic import File, SetOf
 from fileformats.medimage import DicomSeries, MedicalImagingData
 from fileformats.vendor.siemens.medimage import (
@@ -37,8 +36,11 @@ from accessionflow.helpers.arg_types import (
     AttachedFiles,
     ClashSpec,
 )
+from accessionflow.helpers.attached_files import (
+    check_identity_pattern,
+    identify_attached,
+)
 from accessionflow.helpers.metadata import Metadata
-from accessionflow.helpers.run_uid import staged_name
 from accessionflow.model.accession import (
     Accession,
     Acquisition,
@@ -164,17 +166,26 @@ def test_session_select_resources(
     staging_dir = tmp_path / "staging"
     staging_dir.mkdir()
 
-    imaging_session.attach_files(
-        patterns=[
-            AttachedFiles(
-                SyngoMi_Vr20b_RawData,
-                str(assoc_dir)
-                + "/{PatientName.family_name}_{PatientName.given_name}*.ptd",
-                r".*/[^\.]+.[^\.]+.[^\.]+.(?P<id>\d+)\.(?P<resource>[^\.]+).*",
-            )
-        ],
-        spaces_to_underscores=True,
+    # The raw data files are added as attached resources, each to the acquisition and
+    # resource its name gives, as the secondary collate steps would
+    attached = AttachedFiles(
+        SyngoMi_Vr20b_RawData,
+        str(assoc_dir) + "/*.ptd",
+        r".*/[^\.]+.[^\.]+.[^\.]+.(?P<id>\d+)\.(?P<resource>[^\.]+).*",
     )
+    pattern = check_identity_pattern(attached.identity_pattern)
+    for raw_path in sorted(assoc_dir.glob("*.ptd")):
+        acquisition_id, acquisition_type, resource_name = identify_attached(
+            str(raw_path), pattern
+        )
+        (fileset,) = from_paths([raw_path], SyngoMi_Vr20b_RawData)
+        imaging_session.add_resource(
+            acquisition_id,
+            acquisition_type,
+            resource_name,
+            fileset,
+            attached=attached,
+        )
 
     saved_session, saved_dir = imaging_session.save(staging_dir)
 
@@ -726,77 +737,6 @@ def test_add_resource_clash_spec_remerge_into_existing_setof(tmp_path: Path) -> 
     merged = session.acquisitions[CLASH_SCAN_ID].resources[CLASH_RESOURCE_NAME].fileset
     assert isinstance(merged, SetOf)
     assert len(merged.fspaths) == 3
-
-
-# The labels a metadata-only YAML file holds, and is named by a hash of
-YAML_LABELS = {"project": "PROJ", "subject": "SUBJ", "session": "VIS"}
-
-
-def test_from_metadata_yaml(tmp_path: Path) -> None:
-    metadata = {
-        Accession.UID_METADATA_KEY: "12345",
-        "PatientName": "FamilyName_GivenName",
-        "PatientID": "PID001",
-        "StudyDate": "20230101",
-        Accession.LABELS_METADATA_KEY: YAML_LABELS,
-    }
-    yaml_path = tmp_path / f"{staged_name(YAML_LABELS)}.yaml"
-    with open(yaml_path, "w") as f:
-        yaml.dump(metadata, f)
-
-    session = Accession.from_metadata_yaml(yaml_path)
-
-    assert session.labels["project"] == "PROJ"
-    assert session.labels["subject"] == "SUBJ"
-    assert session.labels["session"] == "VIS"
-    assert session.acquisitions == {}
-    assert dict(session.metadata) == metadata
-
-
-def test_attach_files_metadata_only(tmp_path: Path) -> None:
-    metadata = {
-        Accession.UID_METADATA_KEY: "12345",
-        "PatientName": "FamilyName_Given_Name",
-        "PatientID": "PID001",
-        Accession.LABELS_METADATA_KEY: YAML_LABELS,
-    }
-    yaml_path = tmp_path / f"{staged_name(YAML_LABELS)}.yaml"
-    with open(yaml_path, "w") as f:
-        yaml.dump(metadata, f)
-
-    session = Accession.from_metadata_yaml(yaml_path)
-
-    # Verify metadata-only session
-    assert session.acquisitions == {}
-    assert len(session.primary_parents) == 0
-
-    # Generate dummy .ptd files
-    assoc_dir = tmp_path / "assoc"
-    assoc_dir.mkdir()
-    get_raw_data_files(
-        out_dir=assoc_dir,
-        first_name="Given_Name",
-        last_name="FamilyName",
-    )
-
-    session.attach_files(
-        patterns=[
-            AttachedFiles(
-                SyngoMi_Vr20b_RawData,
-                str(assoc_dir) + "/{PatientName}*.ptd",
-                r".*/[^\.]+\.[^\.]+\.[^\.]+\.(?P<id>\d+)\.(?P<resource>[^\.]+).*",
-            )
-        ],
-        spaces_to_underscores=False,
-    )
-
-    # Scans should now have been populated from the attached files
-    assert len(session.acquisitions) > 0
-    assert "602" in session.acquisitions
-    assert set(session.acquisitions["602"].resources.keys()) == {
-        "PET_LISTMODE",
-        "PET_COUNTRATE",
-    }
 
 
 def test_session_resource_save_roundtrip(tmp_path: Path) -> None:

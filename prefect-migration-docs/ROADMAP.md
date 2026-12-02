@@ -144,7 +144,7 @@ docs, the pickle and retry contract tests, an extension of the CLI snapshot test
 
 ## Phase 1d: Secondary accessions
 
-Status: In progress (2026-12-02): S1–S4 done. The next step, before Phase 2.
+Status: In progress (2026-12-02): S1–S5 done. The next step, before Phase 2.
 
 Imaging devices also produce **secondary** files, e.g. raw PET list-mode files, which
 don't carry enough metadata to work out their project, subject and session on their
@@ -263,18 +263,31 @@ Decided in S4:
   `--metadata-store`, `--wait-period`, `--copy-mode` and `--on-resource-clash`, and
   runs after the primary combine in each loop, so the skeletons it stored are matched.
 
+Decided in S5:
+
+- `accessionflow attach` is a deprecated stub: it keeps its arguments, options and
+  environment variables (principle 11), so existing scripts still parse, but fails
+  (exit code 2) with how to move them onto `collate folder --secondary-*`.
+- `api/attach_api.py`, its `__metadata__/` YAML path (`Accession.from_metadata_yaml`,
+  `Accession.METADATA_DIR`) and `Accession.attach_files` are removed. `AttachedFiles`
+  stays, only as the type of `Acquisition.attached`, which marks an acquisition as not
+  primary.
+- `cli/tests/test_cli.py::test_stage_and_upload`, an XNAT test left out until Phase 7,
+  no longer runs `attach`; its raw-data files go back through `collate folder
+  --secondary-*` in Phase 7.
+
 **Steps.** Each one is reviewed and recorded on its own, and leaves the tests passing:
 
-- **S1. Matching steps.** Done (2026-12-02), recorded in
-  [`CHANGELOG.md`](CHANGELOG.md) (Step API). `ListMetadataSkeletons(metadata_store)`
-  loads the store's skeletons; `MatchSecondaryFiles(datatype, glob, identity_pattern,
-  spaces_to_underscores)`, whose `act(claimed_files, skeletons)` returns a
-  `SecondaryMatches`: each skeleton's matched files (`MatchedFile`, with their
-  acquisition ID, type and resource name), the unmatched files with their reasons, and
-  the skipped skeletons (`api/collate/secondary.py`). The matching is in shared helpers
-  (`helpers/attached_files.py`), which `Accession.attach_files` also uses until S5, so
-  the two can't drift. A file that more than one skeleton selects is unmatched (see
-  "Decided in S1").
+- **S1. Matching steps.** Done (2026-12-02), recorded in [`CHANGELOG.md`](CHANGELOG.md)
+  (Step API). `ListMetadataSkeletons(metadata_store)` loads the store's skeletons;
+  `MatchSecondaryFiles(datatype, glob, identity_pattern, spaces_to_underscores)`, whose
+  `act(claimed_files, skeletons)` returns a `SecondaryMatches`: each skeleton's matched
+  files (`MatchedFile`, with their acquisition ID, type and resource name), the
+  unmatched files with their reasons, and the skipped skeletons
+  (`api/collate/secondary.py`). The matching is in shared helpers
+  (`helpers/attached_files.py`), which `Accession.attach_files` also used until S5
+  removed it, so the two can't drift. A file that more than one skeleton selects is
+  unmatched (see "Decided in S1").
 - **S2. `collate_secondary_accession_run`.** Done (2026-12-02), recorded in
   [`CHANGELOG.md`](CHANGELOG.md) (Step API). The composite: claim, list the skeletons,
   match, build each secondary accession run from its skeleton
@@ -292,9 +305,11 @@ Decided in S4:
   (Added, Changed and Step API). The secondary options of `collate folder`, the loop
   order, and the CLI contract test; the secondary run selects before it claims (see
   "Decided in S4").
-- **S5. Retire `attach`.** `attach_api.py`, the `__metadata__/` YAML path and
-  `Accession.from_metadata_yaml` are removed. The `attach` command is deprecated, or
-  runs the secondary steps, as settled here.
+- **S5. Retire `attach`.** Done (2026-12-02), recorded in [`CHANGELOG.md`](CHANGELOG.md)
+  (Removed, Deprecated, Staging layout and Step API). `attach_api.py`, the
+  `__metadata__/` YAML path, `Accession.from_metadata_yaml` and
+  `Accession.attach_files` are removed, and the `attach` command is a deprecated stub
+  (see "Decided in S5").
 - **S6. Docs.** `docs/source/sources/folder.rst` (secondary files and the secondary
   layout), `docs/source/stages/attach.rst`, `docs/source/concepts.rst`, the API
   reference, and Phase 2's export bullet.
@@ -432,6 +447,11 @@ Phase 1's Store-neutral labels step N4 changed deidentify without running its te
 recipes are selected by the accession's `project` label (not its first label), an
 accession without one is refused, and `__store_levels__` replaced `__store_type__` in
 `test_allowlist_never_removes_reserved_metadata`. Verify these first.
+
+Phase 1d, S5 took the `attach` step out of `test_stage_and_upload`, as the `attach`
+command became a deprecated stub: put its raw-data (`.ptd`) files back through
+`collate folder --secondary-*`, with a `--secondary-glob` the skeleton's saved metadata
+can fill in (not `{PatientName.family_name}`), and expect scan `602` again.
 
 ## Phase 8: Package
 

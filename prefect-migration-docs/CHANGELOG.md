@@ -861,6 +861,12 @@ contract, so each entry says "CLI unchanged".
 
 ### Deprecated
 
+- 2026-12-02, Phase 1d, S5: `accessionflow attach`. It still accepts its arguments,
+  options and environment variables, but no longer attaches files: it fails (exit code
+  2) with how to move them onto `collate folder` (`--secondary-input`,
+  `--secondary-datatype`, `--secondary-glob`, `--secondary-id-pattern` and
+  `--secondary-spaces-to-underscores`), which matches secondary files to the accessions
+  it combines through its metadata store.
 - 2026-11-30, Phase 1, Store-neutral labels, N3: `label folder --level`,
   `--constant-label` and `--acquisition`. They are still accepted, unchanged, with a
   warning each run and in the help: every accession is labelled with a project, subject
@@ -868,6 +874,10 @@ contract, so each entry says "CLI unchanged".
 
 ### Removed
 
+- 2026-12-02, Phase 1d, S5: the `attach` export of `accessionflow.api` and its module
+  `api/attach_api.py`; `Accession.attach_files`, `Accession.from_metadata_yaml` and
+  `Accession.METADATA_DIR`. The `__metadata__/<name>.yaml` files are no longer read
+  (see Staging layout). With no alias.
 - 2026-12-01, Phase 1c, P2: the `combine_accession_runs` export of `accessionflow.api`
   and its module `api/combine_accession_api.py`, renamed (see Step API), with no alias.
 - 2026-12-01, Phase 1c, P1: the `collate_accession_run` export of
@@ -1580,6 +1590,13 @@ left for the next combine.
 
 #### Dated entries
 
+- 2026-12-02, Phase 1d, S5: `attach` retired (see Removed, Deprecated and Staging
+  layout). Tests: `cli/tests/test_attach_deprecated.py` is new; the attach tests in
+  `helpers/tests/test_fields.py` and `model/tests/test_accession.py` are removed, and
+  `test_session_select_resources` adds its raw-data files with `add_resource`; the
+  `attach` row of `cli/tests/test_loop_interval.py` is removed; and
+  `test_stage_and_upload` no longer runs `attach` (Phase 7 restores its raw data
+  through `collate folder --secondary-*`).
 - 2026-12-02, Phase 1d, S4: the secondary run selects before it claims.
   - New `MatchSecondaryFiles.select(input_files, source_roots, skeletons) ->
     list[Path]`: the input files some skeleton's glob selects, resolved as `act` does
@@ -2057,6 +2074,9 @@ left for the next combine.
 
 ### Staging layout
 
+- 2026-12-02, Phase 1d, S5: the metadata-only `__metadata__/<name>.yaml` files in a
+  staging directory, which `attach` read for accessions whose directories had been
+  removed, are no longer read, and can be deleted. No need to drain.
 - 2026-12-01, Phase 1c, P3: `collate folder` keeps a metadata-only copy of each
   combined accession in `OUTPUT_DIR/__metadata_store__/<name>/` (or `--metadata-store`),
   built in `__metadata_store__/__build__/<run_uid>/`. The later stages skip it, as a

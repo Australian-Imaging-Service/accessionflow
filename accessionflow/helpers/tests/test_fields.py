@@ -229,23 +229,3 @@ def test_label_keeps_fields(tmp_path: Path) -> None:
     assert errors == []
     out = Accession.load(tmp_path / "output" / STAGED_NAME)
     assert dict(out.fields) == {"site": "SYDNEY"}
-
-
-def test_attach_keeps_fields(tmp_path: Path) -> None:
-    from accessionflow.api import attach
-
-    _staged_session_with_fields(tmp_path / "input")
-    extra_dir = tmp_path / "extra"
-    extra_dir.mkdir()
-    (extra_dir / "5_LISTMODE_EXTRA.txt").write_text("attached")
-    errors = attach(
-        input_dir=tmp_path / "input",
-        output_dir=tmp_path / "output",
-        datatype=File,
-        glob=str(extra_dir / "*.txt"),
-        identity_pattern=r".*/(?P<id>\d+)_(?P<type>[A-Z]+)_(?P<resource>[A-Z]+)\.txt",
-    )
-    assert errors == []
-    out = Accession.load(tmp_path / "output" / STAGED_NAME)
-    assert "EXTRA" in out.acquisitions["5"].resources
-    assert dict(out.fields) == {"site": "SYDNEY"}

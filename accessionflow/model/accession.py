@@ -10,19 +10,16 @@ from collections import Counter
 from contextlib import contextmanager
 from datetime import datetime
 from functools import cached_property
-from glob import glob
 from pathlib import Path
 from typing import Self
 
 import attrs
-import yaml
 from fileformats.application import Yaml
 from fileformats.core import (
     FileSet,
     LoadedMarker,
     find_extra_implementation,
     from_mime,
-    from_paths,
     to_mime,
 )
 from fileformats.core.exceptions import (
@@ -47,7 +44,6 @@ from accessionflow.helpers.arg_types import (
     IDSpec,
     OnResourceClash,
 )
-from accessionflow.helpers.attached_files import fill_glob, identify_attached
 from accessionflow.helpers.fields import Fields
 from accessionflow.helpers.metadata import Metadata
 from accessionflow.helpers.run_uid import (
@@ -455,7 +451,6 @@ class Accession:
     fields: Fields = attrs.field(eq=False, repr=False, init=False)
 
     METADATA_FNAME = "__METADATA__.yaml"
-    METADATA_DIR = "__metadata__"
     # Directory-name prefix used to flag sessions that have been collated into scans but
     # not yet had project/subject/session IDs assigned to them. Session UIDs (e.g. DICOM
     # StudyInstanceUID) commonly contain '.'s, so a distinct prefix is needed to tell
@@ -956,72 +951,6 @@ class Accession:
 
         return deidentified, collate_metadata_series(reid_series)
 
-    def attach_files(
-        self,
-        patterns: list[AttachedFiles],
-        spaces_to_underscores: bool = True,
-        on_resource_clash: OnResourceClash = "error",
-    ) -> list[FileSet]:
-        """Adds files associated with the primary files to the session
-
-        Parameters
-        ----------
-        patterns : list[AttachedFiles]
-            list of patterns to attach files to the primary files in the session
-        spaces_to_underscores : bool, optional
-            when building attached file globs, convert spaces underscores in fields
-            extracted from source file metadata, false by default
-        """
-        all_attached = []
-        for attached_files in patterns:
-            # substitute string templates int the glob template with values from the
-            # DICOM metadata to construct a glob pattern to select files attached
-            # with current session
-            attached_fspaths: set[Path] = set()
-            primary_parents = self.primary_parents
-            if primary_parents or self.metadata:
-                assoc_glob = fill_glob(
-                    attached_files.glob, self.metadata, spaces_to_underscores
-                )
-                # Relative to the directories of the primary files, if there are any
-                for parent_dir in primary_parents or [None]:
-                    pattern = (
-                        assoc_glob
-                        if parent_dir is None
-                        else str(parent_dir / assoc_glob)
-                    )
-                    # Select files using the constructed glob pattern
-                    attached_fspaths.update(
-                        Path(p) for p in glob(pattern, recursive=True)
-                    )
-
-            logger.info(
-                "Found %s attached file paths matching '%s'",
-                len(attached_fspaths),
-                attached_files.glob,
-            )
-
-            # Identify scan id, type and resource names from deidentified file paths
-            assoc_re = re.compile(attached_files.identity_pattern)
-            for fspath in tqdm(attached_fspaths, "sorting files into resources"):
-                try:
-                    scan_id, scan_type, resource_name = identify_attached(
-                        str(fspath), assoc_re
-                    )
-                except ValueError as e:
-                    raise RuntimeError(str(e)) from e
-                fspaths = from_paths([fspath], attached_files.datatype)
-                self.add_resource(
-                    scan_id,
-                    scan_type,
-                    resource_name,
-                    fspaths[0],
-                    attached=attached_files,
-                    on_clash=on_resource_clash,
-                )
-                all_attached.extend(fspaths)
-        return all_attached
-
     def add_resource(
         self,
         scan_id: str,
@@ -1211,36 +1140,6 @@ class Accession:
                     "Use 'overwrite=True' to overwrite."
                 )
         self.session_resources[resource_name] = resource
-
-    @classmethod
-    def from_metadata_yaml(cls, yaml_path: Path) -> Self:
-        """Creates a metadata-only session from a __metadata__/ YAML file.
-
-        Parameters
-        ----------
-        yaml_path : Path
-            path to a YAML file named after the accession's staged name (a hash of its
-            labels, which it holds in its '__labels__'), e.g. 3f9a0c1d2e4b5a67.yaml
-
-        Returns
-        -------
-        Accession
-            a session with no scans but with metadata populated
-        """
-        with open(yaml_path) as f:
-            metadata = yaml.safe_load(f)
-        labels, run_uid = cls._labels_and_suffix(yaml_path.stem, metadata)
-        if run_uid is not None:
-            raise ValueError(
-                f"Expected metadata YAML filename to be the accession's staged name, "
-                f"e.g. 3f9a0c1d2e4b5a67.yaml, got '{yaml_path.name}'"
-            )
-        session = cls(
-            uid=metadata[cls.UID_METADATA_KEY],
-            labels=labels,
-        )
-        session.metadata = Metadata(metadata, session)
-        return session
 
     @classmethod
     def load(

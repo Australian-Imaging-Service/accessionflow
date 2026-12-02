@@ -26,14 +26,6 @@ CASES = [
         True,
     ),
     (
-        "accessionflow.cli.attach_cli",
-        "attach_cmd",
-        "accessionflow.cli.attach_cli",
-        "attach",
-        ["generic/file", "*", ".*"],
-        True,
-    ),
-    (
         "accessionflow.cli.deidentify_cli",
         "deidentify_cmd",
         "accessionflow.cli.deidentify_cli",

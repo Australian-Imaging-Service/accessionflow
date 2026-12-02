@@ -35,7 +35,6 @@ from moto import mock_aws
 
 from accessionflow.cli import (
     annotate_cmd,
-    attach_cmd,
     deidentify_cmd,
     package_cmd,
 )
@@ -523,31 +522,10 @@ def test_stage_and_upload(
     mdata = json.loads(mdata_path.read_bytes())
     assert mdata.get("PatientID") == "subject0", show_cli_trace(result)
 
-    attached_dir = tmp_path / "attached"
-
-    result = cli_runner(
-        attach_cmd,
-        [
-            str(labelled_dir),
-            str(attached_dir),
-            "medimage/vnd.siemens.syngo-mi.vr20b.count-rate|medimage/vnd.siemens.syngo-mi.vr20b.list-mode",
-            (
-                str(attached_files_dir)
-                + "/{PatientName.family_name}_{PatientName.given_name}*.ptd"
-            ),
-            r".*/[^\.]+.[^\.]+.[^\.]+.(?P<id>\d+)\.[A-Z]+_(?P<resource>[^\.]+).*",
-            # "--raise-errors",
-        ],
-        env={
-            "ACFLOW_LOGGERS": f"file info {attach_log_file};stream info stdout",
-        },
-    )
-
-    assert result.exit_code == 0, show_cli_trace(result)
-    logs = attach_log_file.read_text()
-    assert "Attachment completed successfully" in logs, show_cli_trace(result)
-
-    source_dir = str(attached_dir)
+    # The raw data files were attached here by 'attach', which Phase 1d, S5 retired.
+    # They come back through 'collate folder --secondary-*' in Phase 7, when this test
+    # can be run (see prefect-migration-docs/ROADMAP.md)
+    source_dir = str(labelled_dir)
 
     result = cli_runner(
         store_cmd,
@@ -648,7 +626,7 @@ def test_stage_and_upload(
                 "2",
                 "4",
                 "6",
-                "602",
+                # "602", the raw data, until Phase 7 collates it as secondary files
                 # "603",
             ]
 

@@ -1,20 +1,31 @@
-import tempfile
-import time
 import typing as ty
 from pathlib import Path
 
 import click
 from fileformats.core import FileSet
 
-from accessionflow.api import attach
 from accessionflow.helpers.arg_types import (
     ON_RESOURCE_CLASH,
     LoggerConfig,
     OnResourceClash,
 )
-from accessionflow.helpers.logging import logger, set_logger_handling
 
 from .base import cli
+
+# Phase 1d, S5: what 'attach' says instead of attaching, with its own arguments
+DEPRECATION_MESSAGE = """'accessionflow attach' is deprecated, and no longer attaches
+files. Secondary files are now collated by 'accessionflow collate folder', which
+matches them to the accessions it combines, through its metadata store
+(--metadata-store), rather than to the staged accessions in an INPUT_DIR. Move the
+arguments onto its options:
+
+  the folder GLOB selects from -> --secondary-input
+  DATATYPE ({datatype}) -> --secondary-datatype
+  GLOB ({glob}), relative to --secondary-input -> --secondary-glob
+  ID_PATTERN ({id_pattern}) -> --secondary-id-pattern
+  --spaces-to-underscores -> --secondary-spaces-to-underscores
+
+See 'accessionflow collate folder --help'"""
 
 PRE_STAGE_NAME_DEFAULT = "PRE-STAGE"
 STAGED_NAME_DEFAULT = "STAGED"
@@ -42,7 +53,12 @@ class CopyModeParamType(click.ParamType):
 
 @cli.command(
     name="attach",
-    help="""Stages images found in the input directories into separate directories for each
+    help="""Deprecated: replaced by 'collate folder' with the --secondary-* options,
+which match secondary files to the accessions it combines, through its metadata store.
+This command still accepts its arguments and options, but fails with how to move them
+onto 'collate folder' (see the 'collate folder' secondary options)
+
+It staged images found in the input directories into separate directories for each
 imaging acquisition session
 
 FILES_PATH is either the path to a directory containing the files to upload, or
@@ -173,54 +189,6 @@ def attach_cmd(
     unlink_source: str | None,
     require_manifest: bool,
 ) -> None:
-
-    if raise_errors and loop >= 0:
-        raise ValueError(
-            "Cannot use --raise-errors and --loop together as the loop will "
-            "continue to run even if an error occurs"
-        )
-
-    set_logger_handling(
-        logger_configs=loggers,
-        additional_loggers=additional_loggers,
+    raise click.UsageError(
+        DEPRECATION_MESSAGE.format(datatype=datatype, glob=glob, id_pattern=id_pattern)
     )
-
-    # Set the directory to create temporary files/directories in away from system default
-    if temp_dir:
-        tempfile.tempdir = str(temp_dir)
-
-    # Loop the upload process if loop is set to a positive value, otherwise just run it once
-    while True:
-        start_time = time.monotonic()
-        attach(
-            input_dir=input_dir,
-            output_dir=output_dir,
-            datatype=datatype,
-            glob=glob,
-            identity_pattern=id_pattern,
-            spaces_to_underscores=spaces_to_underscores,
-            on_resource_clash=on_resource_clash,
-            raise_errors=raise_errors,
-            require_manifest=require_manifest,
-            copy_mode=copy_mode,
-            unlink_source=unlink_source,
-        )
-        if loop < 0:
-            break
-        end_time = time.monotonic()
-        elapsed_seconds = end_time - start_time
-        sleep_time = max(loop - elapsed_seconds, 0)
-        logger.info(
-            "Attach took %s seconds, waiting another %s seconds before running "
-            "again (loop every %s seconds)",
-            elapsed_seconds,
-            sleep_time,
-            loop,
-        )
-        time.sleep(sleep_time)
-
-    if raise_errors and loop >= 0:
-        raise ValueError(
-            "Cannot use --raise-errors and --loop together as the loop will "
-            "continue to run even if an error occurs"
-        )

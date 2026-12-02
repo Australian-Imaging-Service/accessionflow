@@ -25,8 +25,6 @@ the folder source's was, when it moves onto the same steps.
 Stages
 ~~~~~~
 
-.. autofunction:: accessionflow.api.attach
-
 .. autofunction:: accessionflow.api.label
 
 .. autofunction:: accessionflow.api.deidentify
@@ -58,7 +56,7 @@ DICOM files and a derived NIfTI conversion (see :ref:`concepts-model`).
 .. autoclass:: accessionflow.model.accession.Accession
     :members: uid, labels, name, acquisitions, session_resources, run_uid,
         metadata, fields, label, resolve_labels, describe_acquisitions, deidentify,
-        attach_files, save, load, unlink, copy_metadata_skeleton
+        save, load, unlink, copy_metadata_skeleton
 
 .. autoclass:: accessionflow.model.acquisition.Acquisition
     :members: id, type, resources, attached, metadata, save, load
