@@ -36,11 +36,13 @@ from .combine import (
     CombineAccessionRuns,
     DeliverCombined,
     ListAccessionRuns,
+    RemoveMetadataSkeleton,
     ReserveBuildDir,
     SelectQuietGroups,
     StoreMetadataSkeleton,
     check_metadata_store,
     check_primary_label,
+    combine_quiet_groups,
     remove_accession_runs,
 )
 from .composites import (
@@ -143,6 +145,8 @@ __all__ = [
     "ReserveBuildDir",
     "SelectQuietGroups",
     "StoreMetadataSkeleton",
+    "RemoveMetadataSkeleton",
+    "combine_quiet_groups",
     "check_metadata_store",
     "ListMetadataSkeletons",
     "MatchSecondaryFiles",

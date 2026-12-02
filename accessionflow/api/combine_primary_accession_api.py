@@ -4,23 +4,12 @@ new one for a quiet period into one accession (see
 source's `collate_primary_accession_run`, delivers the accession runs"""
 
 import typing as ty
-from contextlib import ExitStack
 from datetime import datetime, timedelta
 from pathlib import Path
 
 from fileformats.core import FileSet
 
-from accessionflow.api.collate import (
-    AccessionRunGroup,
-    CombineAccessionRuns,
-    DeliverCombined,
-    ListAccessionRuns,
-    ReserveBuildDir,
-    SelectQuietGroups,
-    StoreMetadataSkeleton,
-    remove_accession_runs,
-)
-from accessionflow.api.staging import for_each_accession
+from accessionflow.api.collate import StoreMetadataSkeleton, combine_quiet_groups
 from accessionflow.helpers.arg_types import ClashSpec, OnResourceClash
 
 __all__ = ["combine_primary_accession_runs"]
@@ -62,6 +51,9 @@ def combine_primary_accession_runs(
        store, however the run ends (`ReserveBuildDir.clean_up` and
        `StoreMetadataSkeleton.clean_up`).
 
+    These are the steps of `combine_quiet_groups`, with `StoreMetadataSkeleton` after
+    each delivery.
+
     Errors are returned rather than logged: the caller summarises them.
 
     Parameters
@@ -101,38 +93,15 @@ def combine_primary_accession_runs(
         if ``primary_label``, ``quiet_period`` or ``metadata_store`` is invalid.
         Nothing has been changed
     """
-    list_runs = ListAccessionRuns(runs_dir)
-    select = SelectQuietGroups(quiet_period)
-    reserve = ReserveBuildDir(output_dir)
-    combine = CombineAccessionRuns(error_dir, on_resource_clash)
-    deliver = DeliverCombined(output_dir, primary_label, copy_mode)
-    store = StoreMetadataSkeleton(metadata_store)
-    # Every step's configuration is checked before anything is changed
-    for step in (list_runs, select, reserve, combine, deliver, store):
-        step.check_configuration()
-    groups = select.act(list_runs.act(), now)
-    if not groups:
-        return []
-    with ExitStack() as stack:
-        run_uid, build_dir = reserve.act()
-        reserve.register_clean_up(stack, build_dir)
-        store.register_clean_up(stack, run_uid)
-
-        def combine_group(group: AccessionRunGroup) -> Path:
-            with ExitStack() as group_stack:
-                # Before it acts, so a group that fails in any step is moved
-                combine.register_clean_up(group_stack, group, run_uid)
-                accession = combine.act(group)
-                delivered = deliver.act(accession, group, build_dir)
-                store.act(delivered, run_uid)
-                remove_accession_runs(group)
-            return delivered
-
-        failures = for_each_accession(
-            groups,
-            combine_group,
-            "Combining accession runs",
-            raise_errors=raise_errors,
-            name_of=lambda group: group.name,
-        )
-    return [message for _, message in failures]
+    return combine_quiet_groups(
+        runs_dir,
+        output_dir,
+        error_dir,
+        quiet_period,
+        primary_label,
+        StoreMetadataSkeleton(metadata_store),
+        on_resource_clash=on_resource_clash,
+        copy_mode=copy_mode,
+        now=now,
+        raise_errors=raise_errors,
+    )

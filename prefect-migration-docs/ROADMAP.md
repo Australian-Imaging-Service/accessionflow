@@ -144,7 +144,7 @@ docs, the pickle and retry contract tests, an extension of the CLI snapshot test
 
 ## Phase 1d: Secondary accessions
 
-Status: In progress (2026-12-02): S1 and S2 done. The next step, before Phase 2.
+Status: In progress (2026-12-02): S1–S3 done. The next step, before Phase 2.
 
 Imaging devices also produce **secondary** files, e.g. raw PET list-mode files, which
 don't carry enough metadata to work out their project, subject and session on their
@@ -225,6 +225,21 @@ Decided in S2:
   the error reported. Unmatched files are left unprocessed with the reason
   (`unprocessed.json` reason `unmatched`), and only logged.
 
+Decided in S3:
+
+- Secondary files of a session that arrive after its copy in the metadata store was
+  removed match nothing, and are left in the unprocessed directory (`unmatched`). The
+  quiet period is what gives late files time to arrive.
+- No retention limit on the store's copies for now: a copy whose session never gets
+  secondary files stays (see Phase 10).
+- A group whose `<name>_<secondary_label>` is still in OUTPUT_DIR, e.g. after the
+  session's primary accession was combined again, is an error, as in the primary
+  combiner: its accession runs are moved to the error directory.
+- The two combine entries share one composite, `combine_quiet_groups`, which differs
+  only in the step after each delivery (`StoreMetadataSkeleton` or
+  `RemoveMetadataSkeleton`). S4's CLI refuses a secondary label that is the same as the
+  primary label.
+
 **Steps.** Each one is reviewed and recorded on its own, and leaves the tests passing:
 
 - **S1. Matching steps.** Done (2026-12-02), recorded in
@@ -244,9 +259,12 @@ Decided in S2:
   wasn't delivered to the unprocessed directory (`FinishClaim`, with the new reason
   `unmatched`), with the same error handling and clean-up as
   `collate_primary_accession_run` (see "Decided in S2").
-- **S3. `combine_secondary_accession_runs`.** The primary combine steps with the
+- **S3. `combine_secondary_accession_runs`.** Done (2026-12-02), recorded in
+  [`CHANGELOG.md`](CHANGELOG.md) (Step API). The primary combine steps with the
   secondary label, and a new step, `RemoveMetadataSkeleton(metadata_store)`, after the
-  delivery and before the accession runs are removed.
+  delivery and before the accession runs are removed, through the composite
+  `combine_quiet_groups` shared with `combine_primary_accession_runs` (see "Decided in
+  S3").
 - **S4. The CLI.** The secondary options of `collate folder`, the loop order, and the
   CLI contract test.
 - **S5. Retire `attach`.** `attach_api.py`, the `__metadata__/` YAML path and
@@ -258,12 +276,6 @@ Decided in S2:
 
 **Open questions**, each settled in the step named:
 
-- **S3:** secondary files of a session that arrive after its copy in the metadata store
-  has been removed match nothing, and go to the unprocessed directory. Is that right,
-  or is the copy kept for a while? And a skeleton that never gets secondary files stays
-  in the store: is a retention limit needed?
-- **S3:** a later secondary combine of the same session finds `<name>_<secondary_label>`
-  already delivered, which `DeliverCombined` refuses. Linked to the question above.
 - **Phase 9:** each store receives two accessions with the same labels,
   `<name>_<primary_label>` and `<name>_<secondary_label>`. Check that it adds the
   second one's resources to the same session.
@@ -430,6 +442,9 @@ Status: Planned.
 - Rewrite the "Python API" and "Data that is already staged" sections of `MIGRATING.md`
   for the step API and any changes to the staging layout.
 - Remove any internal helpers that are no longer used.
+- Consider pruning stale copies from the metadata store, e.g. a maximum age, if it
+  grows in practice: a copy whose session never gets secondary files stays (Phase 1d,
+  S3).
 - Consider a separate `combine` CLI stage, running `combine_primary_accession_runs` on
   its own schedule, if the flows repository shows it's needed (Phase 1b, A4).
 

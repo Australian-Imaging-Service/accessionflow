@@ -1564,6 +1564,28 @@ left for the next combine.
 
 #### Dated entries
 
+- 2026-12-02, Phase 1d, S3: the secondary combiner.
+  - New entry `api/combine_secondary_accession_api.py::combine_secondary_accession_runs(
+    runs_dir, output_dir, error_dir, metadata_store, quiet_period, secondary_label, *,
+    on_resource_clash="error", copy_mode=..., now=None, raise_errors=False) ->
+    list[str]`, exported from `accessionflow.api`. It combines each quiet session's
+    secondary accession runs into `<name>_<secondary_label>` in `output_dir`, then
+    removes the session's copy in the metadata store, then the runs.
+  - New step `RemoveMetadataSkeleton(metadata_store)` (`api/collate/combine.py`):
+    `check_configuration` as `StoreMetadataSkeleton`; `act(delivered_dir, run_uid) ->
+    Path | None` renames `<metadata_store>/<name>` aside into the store's
+    `__build__/<run_uid>/` and deletes it, returning where it was, or None if there was
+    no copy; `clean_up(run_uid)` removes the store's build directory.
+  - New composite `combine_quiet_groups(runs_dir, output_dir, error_dir, quiet_period,
+    label, after_delivery, *, ...)` (`api/collate/combine.py`): the body of
+    `combine_primary_accession_runs`, which now calls it with `StoreMetadataSkeleton`,
+    its behaviour unchanged; `combine_secondary_accession_runs` calls it with
+    `RemoveMetadataSkeleton`.
+  - Exported from `accessionflow.api.collate`: `RemoveMetadataSkeleton` and
+    `combine_quiet_groups`. Decided: see `ROADMAP.md`, Phase 1d, "Decided in S3".
+    Tests: `api/tests/test_combine_secondary_accession_api.py` (including the primary
+    and secondary sides end to end) and `api/tests/collate/test_combine.py`. CLI
+    unchanged.
 - 2026-12-02, Phase 1d, S2: the secondary accession run collator.
   - New entry `sources/folder/api/collate_secondary_accession_run.py::
     collate_secondary_accession_run(input_files, output_dir, working_dir,

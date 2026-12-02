@@ -17,6 +17,7 @@ from accessionflow.api.collate import (
     CombineAccessionRuns,
     DeliverCombined,
     ListAccessionRuns,
+    RemoveMetadataSkeleton,
     ReserveBuildDir,
     SelectQuietGroups,
     StoreMetadataSkeleton,
@@ -434,3 +435,37 @@ def test_store_metadata_skeleton_clean_up_with_nothing_to_remove(
     StoreMetadataSkeleton(tmp_path / "store").clean_up(UID_3)
     StoreMetadataSkeleton(None).clean_up(UID_3)
     assert not (tmp_path / "store").exists()
+
+
+# RemoveMetadataSkeleton -------------------------------------------------------------
+
+
+def test_remove_metadata_skeleton(
+    tmp_path: Path, dirs: Dirs, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    delivered = _deliver_s1(tmp_path, dirs, monkeypatch)
+    checked(StoreMetadataSkeleton(dirs.store)).act(delivered, UID_3)
+    (dirs.store / "other").mkdir()  # another session's copy
+    remove = checked(RemoveMetadataSkeleton(dirs.store))
+    later_uid = "20261126020000_eeeeee"
+    # The secondary accession's name has the same hash as the primary's
+    assert remove.act(dirs.output / f"{S1}_secondary", later_uid) == dirs.store / S1
+    assert not (dirs.store / S1).exists()
+    assert (dirs.store / "other").exists()
+    assert list((dirs.store / BUILD_NAME_DEFAULT / later_uid).iterdir()) == []
+    # Again, with no copy left
+    assert remove.act(dirs.output / f"{S1}_secondary", later_uid) is None
+    remove.clean_up(later_uid)
+    assert not (dirs.store / BUILD_NAME_DEFAULT / later_uid).exists()
+    remove.clean_up(later_uid)  # nothing left to clean up
+
+
+def test_remove_metadata_skeleton_checks_its_configuration(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="metadata store is required"):
+        RemoveMetadataSkeleton(None).check_configuration()
+    with pytest.raises(RuntimeError, match="check_configuration"):
+        RemoveMetadataSkeleton(tmp_path).act(tmp_path / f"{S1}_secondary", UID_3)
+    RemoveMetadataSkeleton(None).clean_up(UID_3)
+    copy = pickle.loads(pickle.dumps(checked(RemoveMetadataSkeleton(tmp_path))))
+    assert copy == RemoveMetadataSkeleton(tmp_path)
+    assert copy._checked

@@ -13,13 +13,18 @@ accession runs.
 import json
 import shutil
 import typing as ty
+from contextlib import ExitStack
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import attrs
 from fileformats.core import FileSet
 
-from accessionflow.api.staging import BUILD_NAME_DEFAULT, remove_build_dir
+from accessionflow.api.staging import (
+    BUILD_NAME_DEFAULT,
+    for_each_accession,
+    remove_build_dir,
+)
 from accessionflow.api.step import Step
 from accessionflow.helpers.arg_types import ClashSpec, OnResourceClash
 from accessionflow.helpers.logging import logger
@@ -42,11 +47,13 @@ __all__ = [
     "CombineAccessionRuns",
     "DeliverCombined",
     "ListAccessionRuns",
+    "RemoveMetadataSkeleton",
     "ReserveBuildDir",
     "SelectQuietGroups",
     "StoreMetadataSkeleton",
     "check_metadata_store",
     "check_primary_label",
+    "combine_quiet_groups",
     "remove_accession_runs",
 ]
 
@@ -536,7 +543,7 @@ class StoreMetadataSkeleton(Step):
 
     def _build_dir(self, run_uid: str) -> Path:
         assert self.metadata_store is not None
-        return self.metadata_store / BUILD_NAME_DEFAULT / run_uid
+        return _store_build_dir(self.metadata_store, run_uid)
 
     def act(self, delivered_dir: Path, run_uid: str) -> Path:
         """Stores the skeleton of a delivered combined accession
@@ -602,11 +609,208 @@ class StoreMetadataSkeleton(Step):
         error : BaseException, optional
             the error the run raised, which doesn't change what is removed
         """
-        if self.metadata_store is None:
-            return
-        build_dir = self._build_dir(run_uid)
-        if build_dir.exists():
-            shutil.rmtree(build_dir)
+        if self.metadata_store is not None:
+            _remove_store_build_dir(self.metadata_store, run_uid)
+
+
+@attrs.define
+class RemoveMetadataSkeleton(Step):
+    """Removes a session's copy in the metadata store, ``<metadata_store>/<name>``,
+    once its secondary accession has been combined and delivered, as the copy is no
+    longer needed. Secondary files of the session that arrive later match nothing, and
+    are left in the unprocessed directory (see ``prefect-migration-docs/ROADMAP.md``,
+    Phase 1d, S3)
+
+    The copy is renamed aside, into ``<metadata_store>/__build__/<run_uid>/``, and then
+    deleted, so a reader never sees a half-removed copy. A session with no copy, e.g.
+    after a retry, is left as it is.
+
+    `check_configuration` refuses a missing metadata store, or one that isn't a
+    directory (`check_metadata_store`). `clean_up` removes the run's build directory in
+    the store.
+
+    Parameters
+    ----------
+    metadata_store : Path
+        the directory the metadata-only copies are kept in
+    """
+
+    metadata_store: Path | None = attrs.field(converter=_to_path)
+
+    def _check_configuration(self) -> None:
+        check_metadata_store(self.metadata_store)
+
+    def act(self, delivered_dir: Path, run_uid: str) -> Path | None:
+        """Removes the copy of a delivered combined accession's session
+
+        Parameters
+        ----------
+        delivered_dir : Path
+            the combined accession's directory in the output directory, from
+            `DeliverCombined`
+        run_uid : str
+            the combine run's UID, from `ReserveBuildDir`, which names its build
+            directory in the store
+
+        Returns
+        -------
+        Path | None
+            where the copy was, ``<metadata_store>/<name>``, or None if there was none
+
+        Raises
+        ------
+        ValueError
+            if the delivered directory isn't named as a staged accession
+        RuntimeError
+            if `check_configuration` hasn't been called
+        """
+        self._require_checked()
+        assert self.metadata_store is not None
+        name, _ = split_staged_name(Path(delivered_dir).name)
+        copy = self.metadata_store / name
+        if not copy.exists():
+            logger.debug("No copy of '%s' in the metadata store to remove", name)
+            return None
+        build_dir = _store_build_dir(self.metadata_store, run_uid)
+        build_dir.mkdir(parents=True, exist_ok=True)
+        aside = build_dir / f"{name}.removed"
+        if aside.exists():  # from an earlier attempt of this run
+            shutil.rmtree(aside)
+        copy.rename(aside)
+        shutil.rmtree(aside)
+        logger.info("Removed the metadata of '%s' from '%s'", name, self.metadata_store)
+        return copy
+
+    def clean_up(self, run_uid: str, error: BaseException | None = None) -> None:
+        """Removes the run's build directory in the metadata store,
+        ``<metadata_store>/__build__/<run_uid>``, however the run ended
+
+        Parameters
+        ----------
+        run_uid : str
+            the combine run's UID
+        error : BaseException, optional
+            the error the run raised, which doesn't change what is removed
+        """
+        if self.metadata_store is not None:
+            _remove_store_build_dir(self.metadata_store, run_uid)
+
+
+def _store_build_dir(metadata_store: Path, run_uid: str) -> Path:
+    """A combine run's build directory in the metadata store"""
+    return metadata_store / BUILD_NAME_DEFAULT / run_uid
+
+
+def _remove_store_build_dir(metadata_store: Path, run_uid: str) -> None:
+    build_dir = _store_build_dir(metadata_store, run_uid)
+    if build_dir.exists():
+        shutil.rmtree(build_dir)
+
+
+def combine_quiet_groups(
+    runs_dir: Path,
+    output_dir: Path,
+    error_dir: Path,
+    quiet_period: timedelta,
+    label: str,
+    after_delivery: "StoreMetadataSkeleton | RemoveMetadataSkeleton",
+    *,
+    on_resource_clash: OnResourceClash | ty.Sequence[ClashSpec] = "error",
+    copy_mode: FileSet.CopyMode = FileSet.CopyMode.hardlink_or_copy,
+    now: datetime | None = None,
+    raise_errors: bool = False,
+) -> list[str]:
+    """Combines the accession runs of each session that has had no new accession run
+    for the quiet period into one accession, ``<name>_<label>``, in the output
+    directory: the combine composite under `combine_primary_accession_runs` and
+    `combine_secondary_accession_runs`, which differ in the step run after each
+    delivery
+
+    1. Makes each step with its configuration, and checks every step's configuration
+       (`Step.check_configuration`), ``after_delivery``'s included, before anything is
+       changed.
+    2. Lists the accession runs, grouped by their labels (`ListAccessionRuns`), and
+       selects the quiet groups (`SelectQuietGroups`). If none is quiet, nothing is
+       created.
+    3. Reserves the combine run's UID by creating its build directory,
+       ``<output_dir>/__build__/<run_uid>/`` (`ReserveBuildDir`).
+    4. For each quiet group: `CombineAccessionRuns`, `DeliverCombined`,
+       ``after_delivery`` (e.g. `StoreMetadataSkeleton` or `RemoveMetadataSkeleton`)
+       and `remove_accession_runs`. A group that fails has its accession runs moved to
+       ``<error_dir>/<name>_<run_uid>/`` (`CombineAccessionRuns.clean_up`), even if its
+       combined accession was delivered before ``after_delivery`` failed.
+    5. Removes the build directories, however the run ends (`ReserveBuildDir.clean_up`
+       and ``after_delivery.clean_up``).
+
+    Parameters
+    ----------
+    runs_dir : Path
+        the accession-runs directory
+    output_dir : Path
+        the directory the combined accessions are delivered to
+    error_dir : Path
+        the directory the accession runs of a group that fails are moved to
+    quiet_period : timedelta
+        how long a group must have had no new accession run before it is combined
+    label : str
+        the suffix of the combined accessions' names, e.g. 'combined'
+    after_delivery : StoreMetadataSkeleton | RemoveMetadataSkeleton
+        the step run with each delivered accession's directory and the run's UID
+    on_resource_clash : OnResourceClash | Sequence[ClashSpec], optional
+        what to do when two accession runs have a different resource in the same
+        acquisition under the same name, by default "error"
+    copy_mode : FileSet.CopyMode, optional
+        how the files are saved, by default hard-linked if possible, otherwise copied
+    now : datetime, optional
+        the current time, by default now, for tests
+    raise_errors : bool, optional
+        whether a group that fails raises, after its accession runs are moved to the
+        error directory, instead of being skipped
+
+    Returns
+    -------
+    list[str]
+        the error message of each group that wasn't combined. Empty if all were
+
+    Raises
+    ------
+    ValueError
+        if a step's configuration is invalid. Nothing has been changed
+    """
+    list_runs = ListAccessionRuns(runs_dir)
+    select = SelectQuietGroups(quiet_period)
+    reserve = ReserveBuildDir(output_dir)
+    combine = CombineAccessionRuns(error_dir, on_resource_clash)
+    deliver = DeliverCombined(output_dir, label, copy_mode)
+    # Every step's configuration is checked before anything is changed
+    for step in (list_runs, select, reserve, combine, deliver, after_delivery):
+        step.check_configuration()
+    groups = select.act(list_runs.act(), now)
+    if not groups:
+        return []
+    with ExitStack() as stack:
+        run_uid, build_dir = reserve.act()
+        reserve.register_clean_up(stack, build_dir)
+        after_delivery.register_clean_up(stack, run_uid)
+
+        def combine_group(group: AccessionRunGroup) -> Path:
+            with ExitStack() as group_stack:
+                # Before it acts, so a group that fails in any step is moved
+                combine.register_clean_up(group_stack, group, run_uid)
+                accession = combine.act(group)
+                delivered = deliver.act(accession, group, build_dir)
+                after_delivery.act(delivered, run_uid)
+                remove_accession_runs(group)
+            return delivered
+
+        failures = for_each_accession(
+            groups,
+            combine_group,
+            "Combining accession runs",
+            raise_errors=raise_errors,
+            name_of=lambda group: group.name,
+        )
+    return [message for _, message in failures]
 
 
 def remove_accession_runs(group: AccessionRunGroup) -> None:
