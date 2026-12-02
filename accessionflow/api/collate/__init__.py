@@ -74,9 +74,12 @@ from .save import (
     warn_if_hardlinks_unavailable,
 )
 from .secondary import (
+    BuildSecondaryAccessionRuns,
+    DeliverAccessionRuns,
     ListMetadataSkeletons,
     MatchedFile,
     MatchSecondaryFiles,
+    SecondaryAccessionRuns,
     SecondaryMatches,
 )
 
@@ -145,4 +148,7 @@ __all__ = [
     "MatchSecondaryFiles",
     "MatchedFile",
     "SecondaryMatches",
+    "BuildSecondaryAccessionRuns",
+    "DeliverAccessionRuns",
+    "SecondaryAccessionRuns",
 ]

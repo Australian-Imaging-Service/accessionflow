@@ -1564,6 +1564,34 @@ left for the next combine.
 
 #### Dated entries
 
+- 2026-12-02, Phase 1d, S2: the secondary accession run collator.
+  - New entry `sources/folder/api/collate_secondary_accession_run.py::
+    collate_secondary_accession_run(input_files, output_dir, working_dir,
+    unprocessed_dir, error_dir, metadata_store, datatype, glob, identity_pattern, *,
+    source_roots=None, spaces_to_underscores=False, on_resource_clash="error",
+    copy_mode=..., raise_errors=False) -> list[str]`, exported from
+    `accessionflow.sources.folder.api`. It runs `ReserveRunUid`, `ClaimInputFiles`,
+    `ListMetadataSkeletons`, `MatchSecondaryFiles`, `BuildSecondaryAccessionRuns`,
+    `DeliverAccessionRuns` and `FinishClaim`, with every check first and the same
+    clean-ups as `collate_primary_accession_run`, delivering `<name>_<run_uid>` to the
+    secondary accession-runs directory (`output_dir`).
+  - New step `BuildSecondaryAccessionRuns(on_resource_clash="error")`:
+    `act(matches, skeletons, run_uid) -> SecondaryAccessionRuns` (`accessions`,
+    `unbuilt` by claimed path with the reason, and `errors`). See `ROADMAP.md`, Phase
+    1d, "Decided in S2", for what a run carries.
+  - New step `DeliverAccessionRuns(output_dir, copy_mode=..., raise_errors=False)`:
+    delivers accessions that are already labelled with `move_to_target`, returning the
+    failures; `clean_up(run_uid)` removes the build directory.
+  - `FinishClaim.act` takes `unmatched: Mapping[Path, str]`; such files are recorded in
+    `unprocessed.json` with the reason `unmatched` and a `detail`, below `failed`.
+  - `MatchedFile.acquisition_type` is `None` when the identity pattern has no `type`
+    group (it was the acquisition ID).
+  - Exported from `accessionflow.api.collate`: `BuildSecondaryAccessionRuns`,
+    `DeliverAccessionRuns` and `SecondaryAccessionRuns`. Test helpers in
+    `api/tests/collate/skeletons.py`. Tests:
+    `sources/folder/tests/test_collate_secondary_accession_run.py`,
+    `api/tests/collate/test_secondary.py` and `api/tests/collate/test_claim.py`. CLI
+    unchanged.
 - 2026-12-02, Phase 1d, S1: the secondary matching steps (`api/collate/secondary.py`,
   exported from `accessionflow.api.collate`).
   - `ListMetadataSkeletons(metadata_store)`: `check_configuration` refuses a missing

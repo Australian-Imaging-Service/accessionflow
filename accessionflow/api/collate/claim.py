@@ -512,6 +512,9 @@ class FinishClaim(Step):
 
     - ``failed``: it belongs to an accession that failed to stage, given with the
       accession's UID and the error
+    - ``unmatched``: a secondary file that wasn't matched to a skeleton in the metadata
+      store, or couldn't be built into a secondary accession run, given with the reason
+      as its ``detail``
     - ``ignored``: it belongs to a file-set of an ``--ignore-datatype``, given with its
       MIME-like datatype
     - ``unrecognised``: no datatype recognised it, and ``--allow-unrecognised`` let it
@@ -537,6 +540,7 @@ class FinishClaim(Step):
         claimed: ClaimedFiles,
         failed: ty.Sequence[tuple[Accession, str]] = (),
         ignored: ty.Sequence[FileSet] = (),
+        unmatched: ty.Mapping[Path, str] | None = None,
     ) -> list[Path]:
         """Removes the run directory, or moves it to the unprocessed directory
 
@@ -548,6 +552,9 @@ class FinishClaim(Step):
             the accessions that failed to stage, each with its error message
         ignored : Sequence[FileSet], optional
             the file-sets of ignored datatypes, dropped by `drop_ignored_filesets`
+        unmatched : Mapping[Path, str], optional
+            the secondary files that weren't matched or built, at their claimed paths,
+            each with the reason
 
         Returns
         -------
@@ -563,7 +570,7 @@ class FinishClaim(Step):
         if not leftovers:
             shutil.rmtree(run_dir)
             return []
-        reasons = _leftover_reasons(claimed, leftovers, failed, ignored)
+        reasons = _leftover_reasons(claimed, leftovers, failed, ignored, unmatched)
         (run_dir / UNPROCESSED_MANIFEST).write_text(json.dumps(reasons, indent=2))
         moved_dir = _move_run_dir(run_dir, self.unprocessed_dir)
         counts: dict[str, int] = {}
@@ -616,8 +623,12 @@ def _leftover_reasons(
     leftovers: ty.Sequence[Path],
     failed: ty.Sequence[tuple[Accession, str]],
     ignored: ty.Sequence[FileSet],
+    unmatched: ty.Mapping[Path, str] | None = None,
 ) -> list[dict[str, ty.Any]]:
-    """Why each file was left: failed, ignored or unrecognised"""
+    """Why each file was left: failed, unmatched, ignored or unrecognised"""
+    unmatched_paths = {
+        Path(p).absolute(): detail for p, detail in (unmatched or {}).items()
+    }
     failed_paths = [
         (Path(p).absolute(), accession.uid, error)
         for accession, error in failed
@@ -642,8 +653,11 @@ def _leftover_reasons(
         datatype = next(
             (dt for p, dt in ignored_paths if fspath.is_relative_to(p)), None
         )
+        detail = unmatched_paths.get(fspath.absolute())
         if failure is not None:
             entry.update(reason="failed", accession=failure[0], error=failure[1])
+        elif detail is not None:
+            entry.update(reason="unmatched", detail=detail)
         elif datatype is not None:
             entry.update(reason="ignored", datatype=datatype)
         else:

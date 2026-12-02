@@ -144,7 +144,7 @@ docs, the pickle and retry contract tests, an extension of the CLI snapshot test
 
 ## Phase 1d: Secondary accessions
 
-Status: In progress (2026-12-02): S1 done. The next step, before Phase 2.
+Status: In progress (2026-12-02): S1 and S2 done. The next step, before Phase 2.
 
 Imaging devices also produce **secondary** files, e.g. raw PET list-mode files, which
 don't carry enough metadata to work out their project, subject and session on their
@@ -208,6 +208,23 @@ Decided in S1:
   value, e.g. `{PatientName.family_name}`, which `attach` can use on live metadata,
   aren't available.
 
+Decided in S2:
+
+- A secondary accession run carries only the acquisitions its files belong to. A file
+  whose acquisition ID is one of its skeleton's acquisitions joins an acquisition of
+  that ID and type, with the skeleton acquisition's metadata; any other gets a new
+  acquisition, typed by the identity pattern's `type` group, or its ID.
+- If the identity pattern has a `type` group, and it gives a file a different type from
+  its skeleton's acquisition of the same ID, that is an error for the file: it is left
+  in the unprocessed directory, with the reason, and reported. A pattern without a
+  `type` group never clashes (`MatchedFile.acquisition_type` is then None).
+- A run carries its skeleton's labels, UID, fields and metadata, without
+  `__combined_from__`, which names the primary accession runs.
+- A skeleton whose files can't all be built into its run (e.g. a resource clash under
+  `on_resource_clash="error"`) has none of them built: they are left unprocessed, and
+  the error reported. Unmatched files are left unprocessed with the reason
+  (`unprocessed.json` reason `unmatched`), and only logged.
+
 **Steps.** Each one is reviewed and recorded on its own, and leaves the tests passing:
 
 - **S1. Matching steps.** Done (2026-12-02), recorded in
@@ -220,10 +237,13 @@ Decided in S1:
   (`helpers/attached_files.py`), which `Accession.attach_files` also uses until S5, so
   the two can't drift. A file that more than one skeleton selects is unmatched (see
   "Decided in S1").
-- **S2. `collate_secondary_accession_run`.** The composite: claim, list the skeletons,
-  match, build each secondary accession run from its skeleton, deliver, and move what
-  wasn't matched to the unprocessed directory, with the same error handling and
-  clean-up as `collate_primary_accession_run`.
+- **S2. `collate_secondary_accession_run`.** Done (2026-12-02), recorded in
+  [`CHANGELOG.md`](CHANGELOG.md) (Step API). The composite: claim, list the skeletons,
+  match, build each secondary accession run from its skeleton
+  (`BuildSecondaryAccessionRuns`), deliver (`DeliverAccessionRuns`), and move what
+  wasn't delivered to the unprocessed directory (`FinishClaim`, with the new reason
+  `unmatched`), with the same error handling and clean-up as
+  `collate_primary_accession_run` (see "Decided in S2").
 - **S3. `combine_secondary_accession_runs`.** The primary combine steps with the
   secondary label, and a new step, `RemoveMetadataSkeleton(metadata_store)`, after the
   delivery and before the accession runs are removed.
@@ -238,8 +258,6 @@ Decided in S1:
 
 **Open questions**, each settled in the step named:
 
-- **S2:** does a secondary accession run carry all of its skeleton's acquisitions (their
-  metadata, with no resources), or only the acquisitions that have secondary files?
 - **S3:** secondary files of a session that arrive after its copy in the metadata store
   has been removed match nothing, and go to the unprocessed directory. Is that right,
   or is the copy kept for a while? And a skeleton that never gets secondary files stays

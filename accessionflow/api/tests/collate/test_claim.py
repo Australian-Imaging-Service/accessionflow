@@ -531,6 +531,41 @@ def test_finish_claim_records_why_files_were_left(tmp_path: Path) -> None:
     assert reasons["files/notes.txt"]["reason"] == "unrecognised"
 
 
+def test_finish_claim_records_unmatched_secondary_files(tmp_path: Path) -> None:
+    """Phase 1d, S2: secondary files that weren't matched or built are recorded as
+    unmatched, with the reason, below a failed accession's files"""
+    from fileformats.application import Json
+
+    from accessionflow.api.collate import classify_paths, group_into_accessions
+    from accessionflow.helpers.arg_types import IDSpec
+
+    _, claimed = _claim(tmp_path, "failed.json", "unmatched.dat", "notes.txt")
+    files_dir = claimed.files_dir
+    (files_dir / "failed.json").write_text("{}")
+    (fileset,) = classify_paths([files_dir / "failed.json"], [Json])
+    fileset.metadata["sess"] = "s1"
+    (accession,) = group_into_accessions([fileset], [IDSpec("sess")])
+
+    FinishClaim(tmp_path / "unprocessed").act(
+        claimed,
+        failed=[(accession, "save failed")],
+        unmatched={
+            files_dir / "unmatched.dat": "selected by no skeleton's glob",
+            files_dir / "failed.json": "not used, as the file failed",
+        },
+    )
+
+    reasons = _reasons(tmp_path / "unprocessed" / RUN_UID)
+    assert reasons["files/failed.json"]["reason"] == "failed"
+    assert reasons["files/unmatched.dat"] == {
+        "file": "files/unmatched.dat",
+        "original": str(claimed.base / "unmatched.dat"),
+        "reason": "unmatched",
+        "detail": "selected by no skeleton's glob",
+    }
+    assert reasons["files/notes.txt"]["reason"] == "unrecognised"
+
+
 def test_finish_claim_removes_partial_copies(tmp_path: Path) -> None:
     _, claimed = _claim(tmp_path, "a.txt")
     (claimed.files_dir / "a.txt").unlink()
