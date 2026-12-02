@@ -37,7 +37,7 @@ services, picking up new files as they arrive:
 
 .. code-block:: text
 
-    collate <source>  →  [attach]  →  label <store>  →  [deidentify]  →  [package]
+    collate <source>  →  label <store>  →  [deidentify]  →  [package]
                       →  store <store>  →  check-store <store>
 
 Where the files come from and where they go are both plugins: :ref:`sources <sources>`
@@ -46,13 +46,13 @@ provide the ``collate`` subcommands, and :ref:`data stores <stores>` provide the
 way whatever the source and store.
 
 .. figure:: /_static/images/diagrams/accessionflow-overview.svg
-   :alt: accessionflow overview: an instrument's data passes through collate, attach, label, annotate, deidentify, package and store stages into XNAT, a folder store or other repositories
+   :alt: accessionflow overview: an instrument's data passes through collate, label, annotate, deidentify, package and store stages into XNAT, a folder store or other repositories
    :width: 100%
    :align: center
    :figclass: only-light
 
 .. figure:: /_static/images/diagrams/accessionflow-overview-dark.svg
-   :alt: accessionflow overview: an instrument's data passes through collate, attach, label, annotate, deidentify, package and store stages into XNAT, a folder store or other repositories
+   :alt: accessionflow overview: an instrument's data passes through collate, label, annotate, deidentify, package and store stages into XNAT, a folder store or other repositories
    :width: 100%
    :align: center
    :figclass: only-dark
@@ -61,8 +61,9 @@ Start with the :doc:`quick_start`, which collates sample data and deposits it in
 folder store and then in XNAT, then see:
 
 * :doc:`concepts` — the ideas every stage relies on
-* :ref:`Sources <sources>` — collating from folders or an Orthanc server
-* :ref:`Stages <stages>` — attaching, labelling, de-identifying and packaging
+* :ref:`Sources <sources>` — collating from folders, including secondary files that
+  can't be labelled on their own, or from an Orthanc server
+* :ref:`Stages <stages>` — labelling, de-identifying, packaging and annotating
 * :ref:`Data stores <stores>` — depositing in XNAT or a folder store
 * :doc:`deployment` — running an accession flow continuously with Docker or Kubernetes
 * :doc:`reference/cli` — the full command-line reference
@@ -125,7 +126,6 @@ This work is licensed under the
     :hidden:
 
     stages/index
-    stages/attach
     stages/label
     stages/deidentify
     stages/package
@@ -165,3 +165,4 @@ This work is licensed under the
     reference/cli
     reference/environment
     reference/api
+    stages/attach

@@ -292,6 +292,23 @@ contract, so each entry says "CLI unchanged".
 
 ### Changed
 
+- 2026-12-02, Phase 1d, S6, documents: `docs/source/sources/folder.rst` has a new
+  "Secondary files" section: how `collate folder --secondary-*` matches secondary files
+  to the copies in the metadata store, waits for files no copy matches yet, combines
+  them into `<name>_<secondary-label>` and removes the copy, with an example, its
+  limits, and "Moving from `attach`", a table of `attach`'s arguments and the options
+  that replace them; its layout shows `__secondary_runs__/` and
+  `<name>_secondary/`. `docs/source/stages/attach.rst` is a short deprecation page,
+  moved from Stages to Reference. `index.rst`, `concepts.rst` (which no longer says
+  `--unlink-source` removes `collate folder`'s input one by one: it is deprecated and
+  the files are always moved), `stages/index.rst`, `stages/label.rst` and `README.md` no
+  longer list `attach` as a stage. The API reference documents
+  `collate_secondary_accession_run` and `combine_secondary_accession_runs`. The
+  diagrams no longer have an `attach` stage: `docs/diagram-dev/generate_diagrams.py`
+  drops it (collate now "Group primary and secondary files"; the reorder example moves
+  `annotate`; the overview and stage-by-stage widths follow the number of stages) and
+  the SVGs are regenerated. Phase 1d is done, and its record moved here from
+  `ROADMAP.md`. CLI unchanged.
 - 2026-12-02, Phase 1d, S4: with `--secondary-input`, each loop of `collate folder`
   also collates secondary files after the primary combine: each is matched to a copy
   in the metadata store by `--secondary-glob` and `--secondary-id-pattern`, and the
@@ -2767,3 +2784,188 @@ Decided in P3:
 
 Left open: whether `attach` reads the metadata store is decided when Phase 4 is
 planned (see [`ROADMAP.md`](ROADMAP.md), Phase 4).
+
+## Phase 1d: Secondary accessions
+
+Moved from [`ROADMAP.md`](ROADMAP.md) when Phase 1d was done (2026-12-02), as the record
+of its design and its steps. The entries above record each change as it was made.
+
+Status: **Done** (2026-12-02): S1 to S6.
+
+Imaging devices also produce **secondary** files, e.g. raw PET list-mode files, which
+don't carry enough metadata to work out their project, subject and session on their
+own. They are matched to a primary accession's skeleton in the metadata store
+([Phase 1c](CHANGELOG.md#phase-1c-primary-accessions-and-the-metadata-store)) by the
+skeleton's metadata and the file's path, and take that session's labels and metadata.
+The matching is `attach`'s logic today: `api/attach_api.py::attach()` calls
+`Accession.attach_files`, where a glob template filled in from the accession's metadata
+selects the files, and an identity pattern, a regular expression with the named groups
+`id`, `resource` and optionally `type`, matched against each file's path, gives the
+acquisition and resource it belongs to. Secondary collation mirrors the two parts of
+primary collation: a run of files into **secondary accession runs**, then **combining**
+the secondary accession runs of each session.
+
+Decided when it was planned:
+
+- Two entries, mirroring the primary ones:
+  `sources/folder/api/collate_secondary_accession_run.py::collate_secondary_accession_run`
+  and `api/combine_secondary_accession_api.py::combine_secondary_accession_runs`.
+- **A secondary run** claims a run of files as a primary run does (`ReserveRunUid`,
+  `ClaimInputFiles`, into its own directory in the working directory), lists the
+  skeletons in the metadata store, and matches the claimed files to them with
+  `attach`'s logic. For each skeleton with matched files, it delivers a **secondary
+  accession run**, `<name>_<run_uid>`, with the skeleton's labels and metadata and the
+  matched files as resources, to the secondary accession-runs directory. Files that
+  match no skeleton are moved to the unprocessed directory, with the reason recorded,
+  as unrecognised files are.
+- **The secondary combiner** runs the primary combine steps (`ListAccessionRuns`,
+  `SelectQuietGroups`, `ReserveBuildDir`, `CombineAccessionRuns`, `DeliverCombined`)
+  over the secondary accession-runs directory, delivering `<name>_<secondary_label>`
+  to OUTPUT_DIR, beside the primary `<name>_<primary_label>`. Then it removes the
+  session's copy in the metadata store, `metadata_store/<name>`, which isn't needed any
+  more, then the accession runs. A group that fails has its accession runs moved to the
+  error directory, as in the primary combiner.
+- **The CLI:** options on `collate folder`, so one loop runs the primary run, the
+  primary combine, the secondary run and the secondary combine in turn. The secondary
+  part runs only when secondary inputs are given. The options: the secondary input
+  paths and datatype; the glob and identity pattern (as `attach`'s `GLOB` and
+  `ID_PATTERN`, with `--spaces-to-underscores`); `--secondary-runs-dir`, by default
+  `OUTPUT_DIR/__secondary_runs__`; and `--secondary-label`, by default `secondary`. The
+  wait period is shared with the primary combine. The CLI contract test's `ADDED` set
+  gains them.
+- **Phase 4 (Attach) is absorbed:** the matching moves into the secondary run's steps,
+  and `attach_api.py`, with its `__metadata__/` YAML path
+  (`Accession.from_metadata_yaml`), is retired. The `attach` command is under the CLI contract (principle 11), so what it
+  becomes is settled in S5.
+
+Decided in S1:
+
+- A relative glob is resolved against each of the run's input roots, an absolute one
+  against the files' original paths; either way the `glob` module (recursive `**`)
+  runs over the run's claimed copy, so only the run's own files can be selected.
+- The identity pattern is matched against each file's original absolute path, as
+  `attach` does, so existing patterns keep working.
+- A file is matched only if exactly one skeleton's glob selects it and the identity
+  pattern matches its path. Any other file, including one that more than one skeleton
+  selects, is left unmatched with the reason, for S2 to move to the unprocessed
+  directory; it never fails its skeleton.
+- A skeleton whose metadata can't fill in the glob is skipped with a warning. The glob
+  is filled from the skeleton's saved (JSON) metadata, so the attributes of a DICOM
+  value, e.g. `{PatientName.family_name}`, which `attach` can use on live metadata,
+  aren't available.
+
+Decided in S2:
+
+- A secondary accession run carries only the acquisitions its files belong to. A file
+  whose acquisition ID is one of its skeleton's acquisitions joins an acquisition of
+  that ID and type, with the skeleton acquisition's metadata; any other gets a new
+  acquisition, typed by the identity pattern's `type` group, or its ID.
+- If the identity pattern has a `type` group, and it gives a file a different type from
+  its skeleton's acquisition of the same ID, that is an error for the file: it is left
+  in the unprocessed directory, with the reason, and reported. A pattern without a
+  `type` group never clashes (`MatchedFile.acquisition_type` is then None).
+- A run carries its skeleton's labels, UID, fields and metadata, without
+  `__combined_from__`, which names the primary accession runs.
+- A skeleton whose files can't all be built into its run (e.g. a resource clash under
+  `on_resource_clash="error"`) has none of them built: they are left unprocessed, and
+  the error reported. Unmatched files are left unprocessed with the reason
+  (`unprocessed.json` reason `unmatched`), and only logged. Superseded in S4 for the
+  files no skeleton selects: they aren't claimed, and stay in the input.
+
+Decided in S3:
+
+- Secondary files of a session that arrive after its copy in the metadata store was
+  removed match nothing, and are left in the unprocessed directory (`unmatched`). The
+  quiet period is what gives late files time to arrive. Superseded in S4: no skeleton
+  selects them, so they stay in the input.
+- No retention limit on the store's copies for now: a copy whose session never gets
+  secondary files stays (see Phase 10).
+- A group whose `<name>_<secondary_label>` is still in OUTPUT_DIR, e.g. after the
+  session's primary accession was combined again, is an error, as in the primary
+  combiner: its accession runs are moved to the error directory.
+- The two combine entries share one composite, `combine_quiet_groups`, which differs
+  only in the step after each delivery (`StoreMetadataSkeleton` or
+  `RemoveMetadataSkeleton`). S4's CLI refuses a secondary label that is the same as the
+  primary label.
+
+Decided in S4:
+
+- Secondary files no skeleton selects wait in the input, indefinitely: they often
+  arrive before their primary accession is combined and its skeleton stored. So a
+  secondary run selects before it claims (`MatchSecondaryFiles.select`), and claims
+  only the files some skeleton's glob selects; with none, it reserves no run. A
+  selected file that then fails (more than one skeleton, the identity pattern, the
+  datatype, a type clash) is still claimed and left unprocessed, as waiting wouldn't
+  fix it.
+- `--secondary-input` must be in folders separate from `INPUT_PATHS`: an input whose
+  fixed prefix (before any glob character) is the same as, or inside, another's is
+  refused at start-up.
+- The options are all `--secondary-*`, each with an `ACFLOW_SECONDARY_*` environment
+  variable: `--secondary-input`, `--secondary-datatype`, `--secondary-glob`,
+  `--secondary-id-pattern`, `--secondary-spaces-to-underscores`,
+  `--secondary-runs-dir` (by default `OUTPUT_DIR/__secondary_runs__`) and
+  `--secondary-label` (by default `secondary`, not the same as `--primary-label`).
+  The secondary part shares `--working-dir`, `--unprocessed-dir`, `--error-dir`,
+  `--metadata-store`, `--wait-period`, `--copy-mode` and `--on-resource-clash`, and
+  runs after the primary combine in each loop, so the skeletons it stored are matched.
+
+Decided in S5:
+
+- `accessionflow attach` is a deprecated stub: it keeps its arguments, options and
+  environment variables (principle 11), so existing scripts still parse, but fails
+  (exit code 2) with how to move them onto `collate folder --secondary-*`.
+- `api/attach_api.py`, its `__metadata__/` YAML path (`Accession.from_metadata_yaml`,
+  `Accession.METADATA_DIR`) and `Accession.attach_files` are removed. `AttachedFiles`
+  stays, only as the type of `Acquisition.attached`, which marks an acquisition as not
+  primary.
+- `cli/tests/test_cli.py::test_stage_and_upload`, an XNAT test left out until Phase 7,
+  no longer runs `attach`; its raw-data files go back through `collate folder
+  --secondary-*` in Phase 7.
+
+**Steps.** Each one is reviewed and recorded on its own, and leaves the tests passing:
+
+- **S1. Matching steps.** Done (2026-12-02), recorded in [`CHANGELOG.md`](CHANGELOG.md)
+  (Step API). `ListMetadataSkeletons(metadata_store)` loads the store's skeletons;
+  `MatchSecondaryFiles(datatype, glob, identity_pattern, spaces_to_underscores)`, whose
+  `act(claimed_files, skeletons)` returns a `SecondaryMatches`: each skeleton's matched
+  files (`MatchedFile`, with their acquisition ID, type and resource name), the
+  unmatched files with their reasons, and the skipped skeletons
+  (`api/collate/secondary.py`). The matching is in shared helpers
+  (`helpers/attached_files.py`), which `Accession.attach_files` also used until S5
+  removed it, so the two can't drift. A file that more than one skeleton selects is
+  unmatched (see "Decided in S1").
+- **S2. `collate_secondary_accession_run`.** Done (2026-12-02), recorded in
+  [`CHANGELOG.md`](CHANGELOG.md) (Step API). The composite: claim, list the skeletons,
+  match, build each secondary accession run from its skeleton
+  (`BuildSecondaryAccessionRuns`), deliver (`DeliverAccessionRuns`), and move what
+  wasn't delivered to the unprocessed directory (`FinishClaim`, with the new reason
+  `unmatched`), with the same error handling and clean-up as
+  `collate_primary_accession_run` (see "Decided in S2").
+- **S3. `combine_secondary_accession_runs`.** Done (2026-12-02), recorded in
+  [`CHANGELOG.md`](CHANGELOG.md) (Step API). The primary combine steps with the
+  secondary label, and a new step, `RemoveMetadataSkeleton(metadata_store)`, after the
+  delivery and before the accession runs are removed, through the composite
+  `combine_quiet_groups` shared with `combine_primary_accession_runs` (see "Decided in
+  S3").
+- **S4. The CLI.** Done (2026-12-02), recorded in [`CHANGELOG.md`](CHANGELOG.md)
+  (Added, Changed and Step API). The secondary options of `collate folder`, the loop
+  order, and the CLI contract test; the secondary run selects before it claims (see
+  "Decided in S4").
+- **S5. Retire `attach`.** Done (2026-12-02), recorded in [`CHANGELOG.md`](CHANGELOG.md)
+  (Removed, Deprecated, Staging layout and Step API). `attach_api.py`, the
+  `__metadata__/` YAML path, `Accession.from_metadata_yaml` and
+  `Accession.attach_files` are removed, and the `attach` command is a deprecated stub
+  (see "Decided in S5").
+- **S6. Docs.** Done (2026-12-02), recorded in Changed. `docs/source/sources/folder.rst`
+  has a "Secondary files" section (with "Moving from `attach`") and the secondary
+  layout; `docs/source/stages/attach.rst` is a short deprecation page, under Reference;
+  `index.rst`, `concepts.rst`, `stages/index.rst`, `stages/label.rst` and `README.md` no
+  longer list `attach` as a stage; the API reference documents the two secondary
+  entries; and the diagrams, regenerated by `docs/diagram-dev/generate_diagrams.py`, no
+  longer have an `attach` stage. Phase 2's export bullet already named the 1d steps and
+  entries.
+
+Left open: each store receives two accessions with the same labels,
+`<name>_<primary_label>` and `<name>_<secondary_label>`; whether it adds the second
+one's resources to the same session is checked in Phase 9 (see
+[`ROADMAP.md`](ROADMAP.md), Phase 9).

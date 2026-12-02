@@ -19,16 +19,17 @@ reads the previous stage's output directory and writes its own:
 
 .. code-block:: text
 
-    collate <source>  →  [attach]  →  label <store>  →  [deidentify]  →  [package]
+    collate <source>  →  label <store>  →  [deidentify]  →  [package]
                       →  store <store>  →  check-store <store>
 
 * :ref:`Sources <sources>` are where files come from. Each one provides a ``collate``
   subcommand, e.g. ``collate folder`` or ``collate orthanc``.
 * :ref:`Data stores <stores>` are where accessions are deposited. Each one provides
   ``label``, ``store`` and ``check-store`` subcommands, e.g. ``label xnat``.
-* The :ref:`stages <stages>` in between (``attach``, ``deidentify``, ``package`` and
-  ``annotate``) work the same way whatever the source and store, and are all
-  optional.
+* The :ref:`stages <stages>` in between (``deidentify``, ``package`` and ``annotate``)
+  work the same way whatever the source and store, and are all optional. Secondary
+  files, which can't be labelled on their own, are collated with the primary files
+  (see :ref:`source-folder-secondary`).
 
 Because the stages only communicate through directories, they can be run one after
 another by hand, on separate schedules, on separate machines sharing a file system, or
@@ -253,10 +254,11 @@ By default every stage leaves its input in place. ``--unlink-source`` removes th
 once it has been processed successfully. What it removes depends on whether the input is
 a directory that *AccessionFlow* wrote:
 
-``collate folder`` and ``attach``
+``collate folder``
     The input files live somewhere *AccessionFlow* doesn't own, perhaps alongside files
-    of other accessions that haven't been processed yet. So each processed file is
-    removed one by one, and ``all`` and ``keep-metadata`` behave the same.
+    of other accessions that haven't been processed yet. ``--unlink-source`` is
+    deprecated and has no effect: each file collated is always moved out of the input,
+    one by one, and the others stay (see :ref:`source-folder-accession-runs`).
 ``collate orthanc``
     Not yet implemented: the studies stay in Orthanc, and the processed label stops
     them being collated again (see :doc:`sources/orthanc`).
@@ -267,11 +269,11 @@ a directory that *AccessionFlow* wrote:
     * ``all`` removes the files that were present when the accession was loaded, then
       any directories left empty.
     * ``keep-metadata`` removes only the files inside the loaded resource directories,
-      leaving the accession's and acquisitions' ``__METADATA__.json`` behind. This
-      metadata-only *skeleton* is enough for ``attach`` to add files that turn up late,
-      after the data itself has moved on (see :doc:`stages/attach`). ``collate folder``
-      keeps the same skeleton of each accession it delivers in its metadata store (see
-      :ref:`source-folder-accession-runs`).
+      leaving the accession's and acquisitions' ``__METADATA__.json`` behind, a
+      metadata-only *skeleton* that can still be loaded. ``collate folder`` keeps the
+      same skeleton of each accession it delivers in its metadata store, which is what
+      secondary files that turn up later are matched to (see
+      :ref:`source-folder-secondary`).
 
 The files to remove are recorded when the accession is loaded, so a file that arrives
 while the stage is running stays for its next run, and a resource directory that arrives

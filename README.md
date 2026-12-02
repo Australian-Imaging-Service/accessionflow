@@ -56,8 +56,9 @@ $ python3 -m pip install accessionflow
 
 ## Running
 
-AccessionFlow has a public API and a command-line interface (CLI), with sub-commands to collate,
-attach, label, de-identify and store accessions in a data store — either as a one-off run or
+AccessionFlow has a public API and a command-line interface (CLI), with sub-commands to collate
+(including secondary files that can't be labelled on their own), label, de-identify and store
+accessions in a data store — either as a one-off run or
 as a continuously-running service (e.g. via Docker Compose or Kubernetes). For example:
 
 ```

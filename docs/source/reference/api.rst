@@ -12,7 +12,9 @@ Collate
 
 Collating is a run per source, which delivers accession runs, then combining the
 accession runs of each session into one accession (see
-:ref:`source-folder-accession-runs`). The Orthanc source's ``collate`` is renamed, as
+:ref:`source-folder-accession-runs`). Secondary files, which can't be labelled on their
+own, are collated likewise, matched to the primary accessions' metadata (see
+:ref:`source-folder-secondary`). The Orthanc source's ``collate`` is renamed, as
 the folder source's was, when it moves onto the same steps.
 
 .. autofunction:: accessionflow.sources.folder.api.collate_primary_accession_run
@@ -20,6 +22,10 @@ the folder source's was, when it moves onto the same steps.
 .. autofunction:: accessionflow.sources.orthanc.api.collate
 
 .. autofunction:: accessionflow.api.combine_primary_accession_runs
+
+.. autofunction:: accessionflow.sources.folder.api.collate_secondary_accession_run
+
+.. autofunction:: accessionflow.api.combine_secondary_accession_runs
 
 
 Stages

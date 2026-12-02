@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="1656" height="520" viewBox="0 0 1656 520" xmlns:c2pa="http://c2pa.org/manifest">
+<svg xmlns="http://www.w3.org/2000/svg" width="1456" height="520" viewBox="0 0 1456 520">
 <title>accessionflow stage-by-stage</title>
 <g id="background">
-  <rect x="0" y="0" width="1656" height="520" rx="16" fill="#FFFFFF" stroke="#E2E7EE" stroke-width="1"/>
+  <rect x="0" y="0" width="1456" height="520" rx="16" fill="#FFFFFF" stroke="#E2E7EE" stroke-width="1"/>
 </g>
 <g id="title">
   <text x="40" y="54" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="26" font-weight="700" fill="#172033" text-anchor="start">What each stage does</text>
@@ -119,78 +119,54 @@
 </g>
   <g id="series-3">
   <g id="file-20">
-  <path d="M362.0,238 h15 l7,7 v21 h-22 z" fill="#E3F3F4" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
-  <path d="M377.0,238 v7 h7" fill="none" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
-</g>
-  <g id="file-21">
-  <path d="M358.0,242 h15 l7,7 v21 h-22 z" fill="#E3F3F4" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
-  <path d="M373.0,242 v7 h7" fill="none" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
-</g>
-  <g id="file-22">
-  <path d="M354.0,246 h15 l7,7 v21 h-22 z" fill="#FFFFFF" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
-  <path d="M369.0,246 v7 h7" fill="none" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
-</g>
-  <text x="369.0" y="292" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#0E7C86" text-anchor="middle">S3</text>
-</g>
-  <g id="series-4">
-  <g id="file-23">
   <path d="M274.0,304 h15 l7,7 v21 h-22 z" fill="#E3F3F4" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
   <path d="M289.0,304 v7 h7" fill="none" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
 </g>
-  <g id="file-24">
+  <g id="file-21">
   <path d="M270.0,308 h15 l7,7 v21 h-22 z" fill="#E3F3F4" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
   <path d="M285.0,308 v7 h7" fill="none" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
 </g>
-  <g id="file-25">
+  <g id="file-22">
   <path d="M266.0,312 h15 l7,7 v21 h-22 z" fill="#FFFFFF" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
   <path d="M281.0,312 v7 h7" fill="none" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
 </g>
-  <text x="281.0" y="358" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#0E7C86" text-anchor="middle">S4</text>
+  <text x="281.0" y="358" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#0E7C86" text-anchor="middle">S3</text>
 </g>
-  <g id="series-5">
-  <g id="file-26">
+  <g id="series-4">
+  <g id="file-23">
   <path d="M318.0,304 h15 l7,7 v21 h-22 z" fill="#E3F3F4" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
   <path d="M333.0,304 v7 h7" fill="none" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
 </g>
-  <g id="file-27">
+  <g id="file-24">
   <path d="M314.0,308 h15 l7,7 v21 h-22 z" fill="#E3F3F4" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
   <path d="M329.0,308 v7 h7" fill="none" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
 </g>
-  <g id="file-28">
+  <g id="file-25">
   <path d="M310.0,312 h15 l7,7 v21 h-22 z" fill="#FFFFFF" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
   <path d="M325.0,312 v7 h7" fill="none" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
 </g>
-  <text x="325.0" y="358" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#0E7C86" text-anchor="middle">S5</text>
+  <text x="325.0" y="358" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#0E7C86" text-anchor="middle">S4</text>
 </g>
-  <g id="series-6">
-  <g id="file-29">
-  <path d="M362.0,304 h15 l7,7 v21 h-22 z" fill="#E3F3F4" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
-  <path d="M377.0,304 v7 h7" fill="none" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
+  <g id="file-26">
+  <path d="M356.0,270 h15 l7,7 v21 h-22 z" fill="#FEF3E2" stroke="#B45309" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M371.0,270 v7 h7" fill="none" stroke="#B45309" stroke-width="1.6" stroke-linejoin="round"/>
 </g>
-  <g id="file-30">
-  <path d="M358.0,308 h15 l7,7 v21 h-22 z" fill="#E3F3F4" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
-  <path d="M373.0,308 v7 h7" fill="none" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
-</g>
-  <g id="file-31">
-  <path d="M354.0,312 h15 l7,7 v21 h-22 z" fill="#FFFFFF" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
-  <path d="M369.0,312 v7 h7" fill="none" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
-</g>
-  <text x="369.0" y="358" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#0E7C86" text-anchor="middle">S6</text>
+  <text x="367.0" y="316" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#B45309" text-anchor="middle">secondary</text>
+  <g id="plus">
+  <circle cx="380.0" cy="268" r="9" fill="#B45309"/>
+  <line x1="375.5" y1="268" x2="384.5" y2="268" stroke="#FFFFFE" stroke-width="2" stroke-linecap="round"/>
+  <line x1="380.0" y1="263.5" x2="380.0" y2="272.5" stroke="#FFFFFE" stroke-width="2" stroke-linecap="round"/>
 </g>
 </g>
   <g id="caption-2">
-  <text x="328.0" y="436" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#172033" text-anchor="middle">Sorted into accessions</text>
-  <text x="328.0" y="455" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#172033" text-anchor="middle">and acquisitions</text>
+  <text x="328.0" y="436" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#172033" text-anchor="middle">Sorted into accessions,</text>
+  <text x="328.0" y="455" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#172033" text-anchor="middle">secondary data joined</text>
 </g>
 </g>
-<g id="column-attach">
+<g id="column-label">
   <g id="header-3">
-  <rect x="440" y="116" width="176" height="42" rx="21" fill="#FFFFFF" stroke="#0E7C86" stroke-width="1.6" stroke-dasharray="6 5"/>
-  <text x="528.0" y="143" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="16" font-weight="700" fill="#0A5C63" text-anchor="middle">attach</text>
-</g>
-  <g id="tag">
-  <rect x="493.28" y="92" width="69.44" height="19.5" rx="9.75" fill="#E3F3F4" stroke="none" stroke-width="0"/>
-  <text x="528.0" y="105.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#0A5C63" text-anchor="middle">OPTIONAL</text>
+  <rect x="440" y="116" width="176" height="42" rx="21" fill="#E3F3F4" stroke="#0E7C86" stroke-width="1.6"/>
+  <text x="528.0" y="143" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="16" font-weight="700" fill="#0A5C63" text-anchor="middle">label</text>
 </g>
   <g id="arrow-2">
   <line x1="419" y1="137.0" x2="429.0" y2="137.0" stroke="#0E7C86" stroke-width="1.8" stroke-linecap="round"/>
@@ -199,88 +175,37 @@
   <rect x="440" y="178" width="176" height="300" rx="14" fill="#F5F7FA" stroke="none" stroke-width="0"/>
   <g id="illustration-3">
   <rect x="456.0" y="212" width="144" height="170" rx="10" fill="#FFFFFF" stroke="#475569" stroke-width="1.2" stroke-dasharray="4 4"/>
-  <rect x="466.0" y="203" width="78.8" height="18" rx="9" fill="#475569" stroke="none" stroke-width="0"/>
-  <text x="505.4" y="216" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#FFFFFE" text-anchor="middle">accession</text>
-  <g id="series-7">
-  <g id="file-32">
-  <path d="M474.0,238 h15 l7,7 v21 h-22 z" fill="#E3F3F4" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
-  <path d="M489.0,238 v7 h7" fill="none" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
+  <rect x="466.0" y="203" width="42.8" height="18" rx="9" fill="#475569" stroke="none" stroke-width="0"/>
+  <text x="487.4" y="216" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#FFFFFE" text-anchor="middle">MR01</text>
+  <g id="id-project">
+  <text x="472.0" y="246" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="500" fill="#5A6478" text-anchor="start">project</text>
+  <rect x="470.0" y="252" width="116" height="24" rx="6" fill="#E3F3F4" stroke="#0E7C86" stroke-width="1.2"/>
+  <text x="528.0" y="269" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="12.5" font-weight="700" fill="#0A5C63" text-anchor="middle">PRJ001</text>
 </g>
-  <g id="file-33">
-  <path d="M470.0,242 h15 l7,7 v21 h-22 z" fill="#E3F3F4" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
-  <path d="M485.0,242 v7 h7" fill="none" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
+  <g id="id-subject">
+  <text x="472.0" y="292" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="500" fill="#5A6478" text-anchor="start">subject</text>
+  <rect x="470.0" y="298" width="116" height="24" rx="6" fill="#E3F3F4" stroke="#0E7C86" stroke-width="1.2"/>
+  <text x="528.0" y="315" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="12.5" font-weight="700" fill="#0A5C63" text-anchor="middle">SUBJ042</text>
 </g>
-  <g id="file-34">
-  <path d="M466.0,246 h15 l7,7 v21 h-22 z" fill="#FFFFFF" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
-  <path d="M481.0,246 v7 h7" fill="none" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
-</g>
-  <text x="481.0" y="292" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#0E7C86" text-anchor="middle">S1</text>
-</g>
-  <g id="series-8">
-  <g id="file-35">
-  <path d="M518.0,238 h15 l7,7 v21 h-22 z" fill="#E3F3F4" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
-  <path d="M533.0,238 v7 h7" fill="none" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
-</g>
-  <g id="file-36">
-  <path d="M514.0,242 h15 l7,7 v21 h-22 z" fill="#E3F3F4" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
-  <path d="M529.0,242 v7 h7" fill="none" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
-</g>
-  <g id="file-37">
-  <path d="M510.0,246 h15 l7,7 v21 h-22 z" fill="#FFFFFF" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
-  <path d="M525.0,246 v7 h7" fill="none" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
-</g>
-  <text x="525.0" y="292" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#0E7C86" text-anchor="middle">S2</text>
-</g>
-  <g id="series-9">
-  <g id="file-38">
-  <path d="M474.0,304 h15 l7,7 v21 h-22 z" fill="#E3F3F4" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
-  <path d="M489.0,304 v7 h7" fill="none" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
-</g>
-  <g id="file-39">
-  <path d="M470.0,308 h15 l7,7 v21 h-22 z" fill="#E3F3F4" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
-  <path d="M485.0,308 v7 h7" fill="none" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
-</g>
-  <g id="file-40">
-  <path d="M466.0,312 h15 l7,7 v21 h-22 z" fill="#FFFFFF" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
-  <path d="M481.0,312 v7 h7" fill="none" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
-</g>
-  <text x="481.0" y="358" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#0E7C86" text-anchor="middle">S3</text>
-</g>
-  <g id="series-10">
-  <g id="file-41">
-  <path d="M518.0,304 h15 l7,7 v21 h-22 z" fill="#E3F3F4" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
-  <path d="M533.0,304 v7 h7" fill="none" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
-</g>
-  <g id="file-42">
-  <path d="M514.0,308 h15 l7,7 v21 h-22 z" fill="#E3F3F4" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
-  <path d="M529.0,308 v7 h7" fill="none" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
-</g>
-  <g id="file-43">
-  <path d="M510.0,312 h15 l7,7 v21 h-22 z" fill="#FFFFFF" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
-  <path d="M525.0,312 v7 h7" fill="none" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
-</g>
-  <text x="525.0" y="358" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#0E7C86" text-anchor="middle">S4</text>
-</g>
-  <g id="file-44">
-  <path d="M556.0,270 h15 l7,7 v21 h-22 z" fill="#FEF3E2" stroke="#B45309" stroke-width="1.6" stroke-linejoin="round"/>
-  <path d="M571.0,270 v7 h7" fill="none" stroke="#B45309" stroke-width="1.6" stroke-linejoin="round"/>
-</g>
-  <text x="567.0" y="316" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#B45309" text-anchor="middle">secondary</text>
-  <g id="plus">
-  <circle cx="580.0" cy="268" r="9" fill="#B45309"/>
-  <line x1="575.5" y1="268" x2="584.5" y2="268" stroke="#FFFFFE" stroke-width="2" stroke-linecap="round"/>
-  <line x1="580.0" y1="263.5" x2="580.0" y2="272.5" stroke="#FFFFFE" stroke-width="2" stroke-linecap="round"/>
+  <g id="id-session">
+  <text x="472.0" y="338" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="500" fill="#5A6478" text-anchor="start">session</text>
+  <rect x="470.0" y="344" width="116" height="24" rx="6" fill="#E3F3F4" stroke="#0E7C86" stroke-width="1.2"/>
+  <text x="528.0" y="361" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="12.5" font-weight="700" fill="#0A5C63" text-anchor="middle">MR01</text>
 </g>
 </g>
   <g id="caption-3">
-  <text x="528.0" y="436" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#172033" text-anchor="middle">Secondary data linked</text>
-  <text x="528.0" y="455" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#172033" text-anchor="middle">to its accession</text>
+  <text x="528.0" y="436" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#172033" text-anchor="middle">Project, subject and</text>
+  <text x="528.0" y="455" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#172033" text-anchor="middle">session IDs assigned</text>
 </g>
 </g>
-<g id="column-label">
+<g id="column-annotate">
   <g id="header-4">
-  <rect x="640" y="116" width="176" height="42" rx="21" fill="#E3F3F4" stroke="#0E7C86" stroke-width="1.6"/>
-  <text x="728.0" y="143" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="16" font-weight="700" fill="#0A5C63" text-anchor="middle">label</text>
+  <rect x="640" y="116" width="176" height="42" rx="21" fill="#FFFFFF" stroke="#0E7C86" stroke-width="1.6" stroke-dasharray="6 5"/>
+  <text x="728.0" y="143" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="16" font-weight="700" fill="#0A5C63" text-anchor="middle">annotate</text>
+</g>
+  <g id="tag">
+  <rect x="693.28" y="92" width="69.44" height="19.5" rx="9.75" fill="#E3F3F4" stroke="none" stroke-width="0"/>
+  <text x="728.0" y="105.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#0A5C63" text-anchor="middle">OPTIONAL</text>
 </g>
   <g id="arrow-3">
   <line x1="619" y1="137.0" x2="629.0" y2="137.0" stroke="#0E7C86" stroke-width="1.8" stroke-linecap="round"/>
@@ -288,34 +213,40 @@
 </g>
   <rect x="640" y="178" width="176" height="300" rx="14" fill="#F5F7FA" stroke="none" stroke-width="0"/>
   <g id="illustration-4">
-  <rect x="656.0" y="212" width="144" height="170" rx="10" fill="#FFFFFF" stroke="#475569" stroke-width="1.2" stroke-dasharray="4 4"/>
-  <rect x="666.0" y="203" width="42.8" height="18" rx="9" fill="#475569" stroke="none" stroke-width="0"/>
-  <text x="687.4" y="216" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#FFFFFE" text-anchor="middle">MR01</text>
-  <g id="id-project">
-  <text x="672.0" y="246" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="500" fill="#5A6478" text-anchor="start">project</text>
-  <rect x="670.0" y="252" width="116" height="24" rx="6" fill="#E3F3F4" stroke="#0E7C86" stroke-width="1.2"/>
-  <text x="728.0" y="269" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="12.5" font-weight="700" fill="#0A5C63" text-anchor="middle">PRJ001</text>
+  <g id="header-card">
+  <rect x="656.0" y="212" width="144" height="62" rx="8" fill="#FFFFFF" stroke="#475569" stroke-width="1.2"/>
+  <text x="666.0" y="229" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#172033" text-anchor="start">DICOM header</text>
+  <text x="666.0" y="247" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#5A6478" text-anchor="start">Manufacturer</text>
+  <text x="790.0" y="247" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#172033" text-anchor="end">Siemens</text>
+  <text x="666.0" y="262" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#5A6478" text-anchor="start">PatientAge</text>
+  <text x="790.0" y="262" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#172033" text-anchor="end">042Y</text>
 </g>
-  <g id="id-subject">
-  <text x="672.0" y="292" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="500" fill="#5A6478" text-anchor="start">subject</text>
-  <rect x="670.0" y="298" width="116" height="24" rx="6" fill="#E3F3F4" stroke="#0E7C86" stroke-width="1.2"/>
-  <text x="728.0" y="315" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="12.5" font-weight="700" fill="#0A5C63" text-anchor="middle">SUBJ042</text>
+  <g id="arrow-fields">
+  <line x1="728.0" y1="276" x2="728.0" y2="288.0" stroke="#0E7C86" stroke-width="1.6" stroke-linecap="round"/>
+  <polygon points="728.0,296.0 733.0,287.0 723.0,287.0" fill="#0E7C86"/>
 </g>
-  <g id="id-session">
-  <text x="672.0" y="338" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="500" fill="#5A6478" text-anchor="start">session</text>
-  <rect x="670.0" y="344" width="116" height="24" rx="6" fill="#E3F3F4" stroke="#0E7C86" stroke-width="1.2"/>
-  <text x="728.0" y="361" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="12.5" font-weight="700" fill="#0A5C63" text-anchor="middle">MR01</text>
+  <g id="metadata-card">
+  <rect x="656.0" y="298" width="144" height="84" rx="8" fill="#E3F3F4" stroke="#0E7C86" stroke-width="1.4"/>
+  <text x="666.0" y="315" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#0A5C63" text-anchor="start">metadata for repository</text>
+  <text x="666.0" y="334" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#0A5C63" text-anchor="start">vendor</text>
+  <text x="790.0" y="334" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#172033" text-anchor="end">Siemens</text>
+  <text x="666.0" y="350" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#0A5C63" text-anchor="start">age</text>
+  <text x="790.0" y="350" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#172033" text-anchor="end">42</text>
+  <text x="666.0" y="366" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#0A5C63" text-anchor="start">age_group</text>
+  <text x="790.0" y="366" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#172033" text-anchor="end">40-49</text>
+  <rect x="730.0" y="356" width="18" height="13" rx="3" fill="#B45309" stroke="none" stroke-width="0"/>
+  <text x="739.0" y="366" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="700" fill="#FFFFFE" text-anchor="middle" font-style="italic">fx</text>
 </g>
 </g>
   <g id="caption-4">
-  <text x="728.0" y="436" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#172033" text-anchor="middle">Project, subject and</text>
-  <text x="728.0" y="455" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#172033" text-anchor="middle">session IDs assigned</text>
+  <text x="728.0" y="436" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#172033" text-anchor="middle">Chosen &amp; derived fields</text>
+  <text x="728.0" y="455" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#172033" text-anchor="middle">recorded for upload</text>
 </g>
 </g>
-<g id="column-annotate">
+<g id="column-deidentify">
   <g id="header-5">
   <rect x="840" y="116" width="176" height="42" rx="21" fill="#FFFFFF" stroke="#0E7C86" stroke-width="1.6" stroke-dasharray="6 5"/>
-  <text x="928.0" y="143" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="16" font-weight="700" fill="#0A5C63" text-anchor="middle">annotate</text>
+  <text x="928.0" y="143" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="16" font-weight="700" fill="#0A5C63" text-anchor="middle">deidentify</text>
 </g>
   <g id="tag-2">
   <rect x="893.28" y="92" width="69.44" height="19.5" rx="9.75" fill="#E3F3F4" stroke="none" stroke-width="0"/>
@@ -327,40 +258,32 @@
 </g>
   <rect x="840" y="178" width="176" height="300" rx="14" fill="#F5F7FA" stroke="none" stroke-width="0"/>
   <g id="illustration-5">
-  <g id="header-card">
-  <rect x="856.0" y="212" width="144" height="62" rx="8" fill="#FFFFFF" stroke="#475569" stroke-width="1.2"/>
-  <text x="866.0" y="229" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#172033" text-anchor="start">DICOM header</text>
-  <text x="866.0" y="247" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#5A6478" text-anchor="start">Manufacturer</text>
-  <text x="990.0" y="247" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#172033" text-anchor="end">Siemens</text>
-  <text x="866.0" y="262" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="500" fill="#5A6478" text-anchor="start">PatientAge</text>
-  <text x="990.0" y="262" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#172033" text-anchor="end">042Y</text>
-</g>
-  <g id="arrow-fields">
-  <line x1="928.0" y1="276" x2="928.0" y2="288.0" stroke="#0E7C86" stroke-width="1.6" stroke-linecap="round"/>
-  <polygon points="928.0,296.0 933.0,287.0 923.0,287.0" fill="#0E7C86"/>
-</g>
-  <g id="metadata-card">
-  <rect x="856.0" y="298" width="144" height="84" rx="8" fill="#E3F3F4" stroke="#0E7C86" stroke-width="1.4"/>
-  <text x="866.0" y="315" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#0A5C63" text-anchor="start">metadata for repository</text>
-  <text x="866.0" y="334" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#0A5C63" text-anchor="start">vendor</text>
-  <text x="990.0" y="334" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#172033" text-anchor="end">Siemens</text>
-  <text x="866.0" y="350" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#0A5C63" text-anchor="start">age</text>
-  <text x="990.0" y="350" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#172033" text-anchor="end">42</text>
-  <text x="866.0" y="366" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#0A5C63" text-anchor="start">age_group</text>
-  <text x="990.0" y="366" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#172033" text-anchor="end">40-49</text>
-  <rect x="930.0" y="356" width="18" height="13" rx="3" fill="#B45309" stroke="none" stroke-width="0"/>
-  <text x="939.0" y="366" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" font-weight="700" fill="#FFFFFE" text-anchor="middle" font-style="italic">fx</text>
+  <g id="header-card-2">
+  <rect x="856.0" y="212" width="144" height="170" rx="10" fill="#FFFFFF" stroke="#475569" stroke-width="1.2"/>
+  <text x="868.0" y="234" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#172033" text-anchor="start">DICOM header</text>
+  <text x="868.0" y="258" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="10" font-weight="500" fill="#5A6478" text-anchor="start">PatientName</text>
+  <rect x="944.0" y="248" width="42" height="12" rx="2" fill="#172033" stroke="none" stroke-width="0"/>
+  <text x="868.0" y="279" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="10" font-weight="500" fill="#5A6478" text-anchor="start">PatientID</text>
+  <rect x="944.0" y="269" width="42" height="12" rx="2" fill="#172033" stroke="none" stroke-width="0"/>
+  <text x="868.0" y="300" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="10" font-weight="500" fill="#5A6478" text-anchor="start">BirthDate</text>
+  <rect x="944.0" y="290" width="42" height="12" rx="2" fill="#172033" stroke="none" stroke-width="0"/>
+  <text x="868.0" y="321" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="10" font-weight="500" fill="#5A6478" text-anchor="start">Institution</text>
+  <rect x="944.0" y="311" width="42" height="12" rx="2" fill="#172033" stroke="none" stroke-width="0"/>
+  <text x="868.0" y="342" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="10" font-weight="500" fill="#5A6478" text-anchor="start">Modality</text>
+  <text x="944.0" y="342" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="10" font-weight="600" fill="#172033" text-anchor="start">MR</text>
+  <text x="868.0" y="363" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="10" font-weight="500" fill="#5A6478" text-anchor="start">SeriesDesc</text>
+  <text x="944.0" y="363" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="10" font-weight="600" fill="#172033" text-anchor="start">T1w</text>
 </g>
 </g>
   <g id="caption-5">
-  <text x="928.0" y="436" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#172033" text-anchor="middle">Chosen &amp; derived fields</text>
-  <text x="928.0" y="455" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#172033" text-anchor="middle">recorded for upload</text>
+  <text x="928.0" y="436" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#172033" text-anchor="middle">Identifying header</text>
+  <text x="928.0" y="455" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#172033" text-anchor="middle">fields removed</text>
 </g>
 </g>
-<g id="column-deidentify">
+<g id="column-package">
   <g id="header-6">
   <rect x="1040" y="116" width="176" height="42" rx="21" fill="#FFFFFF" stroke="#0E7C86" stroke-width="1.6" stroke-dasharray="6 5"/>
-  <text x="1128.0" y="143" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="16" font-weight="700" fill="#0A5C63" text-anchor="middle">deidentify</text>
+  <text x="1128.0" y="143" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="16" font-weight="700" fill="#0A5C63" text-anchor="middle">package</text>
 </g>
   <g id="tag-3">
   <rect x="1093.28" y="92" width="69.44" height="19.5" rx="9.75" fill="#E3F3F4" stroke="none" stroke-width="0"/>
@@ -372,36 +295,58 @@
 </g>
   <rect x="1040" y="178" width="176" height="300" rx="14" fill="#F5F7FA" stroke="none" stroke-width="0"/>
   <g id="illustration-6">
-  <g id="header-card-2">
-  <rect x="1056.0" y="212" width="144" height="170" rx="10" fill="#FFFFFF" stroke="#475569" stroke-width="1.2"/>
-  <text x="1068.0" y="234" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#172033" text-anchor="start">DICOM header</text>
-  <text x="1068.0" y="258" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="10" font-weight="500" fill="#5A6478" text-anchor="start">PatientName</text>
-  <rect x="1144.0" y="248" width="42" height="12" rx="2" fill="#172033" stroke="none" stroke-width="0"/>
-  <text x="1068.0" y="279" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="10" font-weight="500" fill="#5A6478" text-anchor="start">PatientID</text>
-  <rect x="1144.0" y="269" width="42" height="12" rx="2" fill="#172033" stroke="none" stroke-width="0"/>
-  <text x="1068.0" y="300" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="10" font-weight="500" fill="#5A6478" text-anchor="start">BirthDate</text>
-  <rect x="1144.0" y="290" width="42" height="12" rx="2" fill="#172033" stroke="none" stroke-width="0"/>
-  <text x="1068.0" y="321" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="10" font-weight="500" fill="#5A6478" text-anchor="start">Institution</text>
-  <rect x="1144.0" y="311" width="42" height="12" rx="2" fill="#172033" stroke="none" stroke-width="0"/>
-  <text x="1068.0" y="342" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="10" font-weight="500" fill="#5A6478" text-anchor="start">Modality</text>
-  <text x="1144.0" y="342" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="10" font-weight="600" fill="#172033" text-anchor="start">MR</text>
-  <text x="1068.0" y="363" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="10" font-weight="500" fill="#5A6478" text-anchor="start">SeriesDesc</text>
-  <text x="1144.0" y="363" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="10" font-weight="600" fill="#172033" text-anchor="start">T1w</text>
+  <g id="series-5">
+  <g id="file-27">
+  <path d="M1121.0,212 h15 l7,7 v21 h-22 z" fill="#E3F3F4" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
+  <path d="M1136.0,212 v7 h7" fill="none" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
+</g>
+  <g id="file-28">
+  <path d="M1117.0,216 h15 l7,7 v21 h-22 z" fill="#E3F3F4" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
+  <path d="M1132.0,216 v7 h7" fill="none" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
+</g>
+  <g id="file-29">
+  <path d="M1113.0,220 h15 l7,7 v21 h-22 z" fill="#FFFFFF" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
+  <path d="M1128.0,220 v7 h7" fill="none" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
+</g>
+  <text x="1128.0" y="266" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#0E7C86" text-anchor="middle">acquisition</text>
+</g>
+  <g id="arrow-resource">
+  <polyline points="1128.0,274 1128.0,284 1090.0,284 1090.0,290.0" fill="none" stroke="#0E7C86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <polygon points="1090.0,298.0 1095.0,289.0 1085.0,289.0" fill="#0E7C86"/>
+</g>
+  <g id="arrow-resource-2">
+  <polyline points="1128.0,284 1166.0,284 1166.0,290.0" fill="none" stroke="#0E7C86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <polygon points="1166.0,298.0 1171.0,289.0 1161.0,289.0" fill="#0E7C86"/>
+</g>
+  <g id="resource-dicom">
+  <rect x="1056.0" y="300" width="68" height="82" rx="8" fill="#FFFFFF" stroke="#0E7C86" stroke-width="1.4"/>
+  <text x="1090.0" y="316" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="10" font-weight="700" fill="#0A5C63" text-anchor="middle">DICOM</text>
+  <path d="M1078.0,324 h18 l6,6 v28 h-24 z" fill="#FFFFFF" stroke="#0E7C86" stroke-width="1.3" stroke-linejoin="round"/>
+  <rect x="1087.0" y="326" width="4" height="4" rx="0.5" fill="#0E7C86" stroke="none" stroke-width="0"/>
+  <rect x="1091.0" y="331" width="4" height="4" rx="0.5" fill="#0E7C86" stroke="none" stroke-width="0"/>
+  <rect x="1087.0" y="336" width="4" height="4" rx="0.5" fill="#0E7C86" stroke="none" stroke-width="0"/>
+  <rect x="1091.0" y="341" width="4" height="4" rx="0.5" fill="#0E7C86" stroke="none" stroke-width="0"/>
+  <text x="1090.0" y="374" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="10" font-weight="600" fill="#5A6478" text-anchor="middle">.zip</text>
+</g>
+  <g id="resource-snapshots">
+  <rect x="1132.0" y="300" width="68" height="82" rx="8" fill="#FFFFFF" stroke="#0E7C86" stroke-width="1.4"/>
+  <text x="1166.0" y="316" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="9" font-weight="700" fill="#0A5C63" text-anchor="middle">SNAPSHOTS</text>
+  <rect x="1152.0" y="324" width="30" height="30" rx="3" fill="#EEF1F5" stroke="#475569" stroke-width="1"/>
+  <rect x="1149.0" y="327" width="30" height="30" rx="3" fill="#111827" stroke="#475569" stroke-width="1"/>
+  <ellipse cx="1164.0" cy="342" rx="9" ry="11" fill="#9AA4B2"/>
+  <ellipse cx="1164.0" cy="342" rx="4.5" ry="6" fill="#5A6478"/>
+  <text x="1166.0" y="374" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="10" font-weight="600" fill="#5A6478" text-anchor="middle">.gif</text>
 </g>
 </g>
   <g id="caption-6">
-  <text x="1128.0" y="436" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#172033" text-anchor="middle">Identifying header</text>
-  <text x="1128.0" y="455" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#172033" text-anchor="middle">fields removed</text>
+  <text x="1128.0" y="436" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#172033" text-anchor="middle">Each acquisition packaged</text>
+  <text x="1128.0" y="455" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#172033" text-anchor="middle">into repository resources</text>
 </g>
 </g>
-<g id="column-package">
+<g id="column-store">
   <g id="header-7">
-  <rect x="1240" y="116" width="176" height="42" rx="21" fill="#FFFFFF" stroke="#0E7C86" stroke-width="1.6" stroke-dasharray="6 5"/>
-  <text x="1328.0" y="143" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="16" font-weight="700" fill="#0A5C63" text-anchor="middle">package</text>
-</g>
-  <g id="tag-4">
-  <rect x="1293.28" y="92" width="69.44" height="19.5" rx="9.75" fill="#E3F3F4" stroke="none" stroke-width="0"/>
-  <text x="1328.0" y="105.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="700" fill="#0A5C63" text-anchor="middle">OPTIONAL</text>
+  <rect x="1240" y="116" width="176" height="42" rx="21" fill="#E3F3F4" stroke="#0E7C86" stroke-width="1.6"/>
+  <text x="1328.0" y="143" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="16" font-weight="700" fill="#0A5C63" text-anchor="middle">store</text>
 </g>
   <g id="arrow-6">
   <line x1="1219" y1="137.0" x2="1229.0" y2="137.0" stroke="#0E7C86" stroke-width="1.8" stroke-linecap="round"/>
@@ -409,79 +354,20 @@
 </g>
   <rect x="1240" y="178" width="176" height="300" rx="14" fill="#F5F7FA" stroke="none" stroke-width="0"/>
   <g id="illustration-7">
-  <g id="series-11">
-  <g id="file-45">
-  <path d="M1321.0,212 h15 l7,7 v21 h-22 z" fill="#E3F3F4" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
-  <path d="M1336.0,212 v7 h7" fill="none" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
+  <g id="repository">
+  <path d="M1276.0,246.56 v88.88 a52.0,14.560000000000002 0 0 0 104,0 v-88.88" fill="#EEF0FD" stroke="#4338CA" stroke-width="1.6"/>
+  <ellipse cx="1328.0" cy="246.56" rx="52.0" ry="14.560000000000002" fill="#FFFFFF" stroke="#4338CA" stroke-width="1.6"/>
+  <path d="M1276.0,285.1 a52.0,14.560000000000002 0 0 0 104,0" fill="none" stroke="#4338CA" stroke-width="1.1199999999999999" opacity="0.5"/>
 </g>
-  <g id="file-46">
-  <path d="M1317.0,216 h15 l7,7 v21 h-22 z" fill="#E3F3F4" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
-  <path d="M1332.0,216 v7 h7" fill="none" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
-</g>
-  <g id="file-47">
-  <path d="M1313.0,220 h15 l7,7 v21 h-22 z" fill="#FFFFFF" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
-  <path d="M1328.0,220 v7 h7" fill="none" stroke="#0E7C86" stroke-width="1.4" stroke-linejoin="round"/>
-</g>
-  <text x="1328.0" y="266" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#0E7C86" text-anchor="middle">acquisition</text>
-</g>
-  <g id="arrow-resource">
-  <polyline points="1328.0,274 1328.0,284 1290.0,284 1290.0,290.0" fill="none" stroke="#0E7C86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
-  <polygon points="1290.0,298.0 1295.0,289.0 1285.0,289.0" fill="#0E7C86"/>
-</g>
-  <g id="arrow-resource-2">
-  <polyline points="1328.0,284 1366.0,284 1366.0,290.0" fill="none" stroke="#0E7C86" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
-  <polygon points="1366.0,298.0 1371.0,289.0 1361.0,289.0" fill="#0E7C86"/>
-</g>
-  <g id="resource-dicom">
-  <rect x="1256.0" y="300" width="68" height="82" rx="8" fill="#FFFFFF" stroke="#0E7C86" stroke-width="1.4"/>
-  <text x="1290.0" y="316" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="10" font-weight="700" fill="#0A5C63" text-anchor="middle">DICOM</text>
-  <path d="M1278.0,324 h18 l6,6 v28 h-24 z" fill="#FFFFFF" stroke="#0E7C86" stroke-width="1.3" stroke-linejoin="round"/>
-  <rect x="1287.0" y="326" width="4" height="4" rx="0.5" fill="#0E7C86" stroke="none" stroke-width="0"/>
-  <rect x="1291.0" y="331" width="4" height="4" rx="0.5" fill="#0E7C86" stroke="none" stroke-width="0"/>
-  <rect x="1287.0" y="336" width="4" height="4" rx="0.5" fill="#0E7C86" stroke="none" stroke-width="0"/>
-  <rect x="1291.0" y="341" width="4" height="4" rx="0.5" fill="#0E7C86" stroke="none" stroke-width="0"/>
-  <text x="1290.0" y="374" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="10" font-weight="600" fill="#5A6478" text-anchor="middle">.zip</text>
-</g>
-  <g id="resource-snapshots">
-  <rect x="1332.0" y="300" width="68" height="82" rx="8" fill="#FFFFFF" stroke="#0E7C86" stroke-width="1.4"/>
-  <text x="1366.0" y="316" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="9" font-weight="700" fill="#0A5C63" text-anchor="middle">SNAPSHOTS</text>
-  <rect x="1352.0" y="324" width="30" height="30" rx="3" fill="#EEF1F5" stroke="#475569" stroke-width="1"/>
-  <rect x="1349.0" y="327" width="30" height="30" rx="3" fill="#111827" stroke="#475569" stroke-width="1"/>
-  <ellipse cx="1364.0" cy="342" rx="9" ry="11" fill="#9AA4B2"/>
-  <ellipse cx="1364.0" cy="342" rx="4.5" ry="6" fill="#5A6478"/>
-  <text x="1366.0" y="374" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="10" font-weight="600" fill="#5A6478" text-anchor="middle">.gif</text>
+  <text x="1328.0" y="320" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="12" font-weight="700" fill="#4338CA" text-anchor="middle">repository</text>
+  <g id="arrow-in">
+  <line x1="1328.0" y1="216" x2="1328.0" y2="226.0" stroke="#4338CA" stroke-width="2" stroke-linecap="round"/>
+  <polygon points="1328.0,234.0 1333.0,225.0 1323.0,225.0" fill="#4338CA"/>
 </g>
 </g>
   <g id="caption-7">
-  <text x="1328.0" y="436" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#172033" text-anchor="middle">Each acquisition packaged</text>
-  <text x="1328.0" y="455" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#172033" text-anchor="middle">into repository resources</text>
+  <text x="1328.0" y="436" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#172033" text-anchor="middle">Uploaded to the</text>
+  <text x="1328.0" y="455" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#172033" text-anchor="middle">repository</text>
 </g>
 </g>
-<g id="column-store">
-  <g id="header-8">
-  <rect x="1440" y="116" width="176" height="42" rx="21" fill="#E3F3F4" stroke="#0E7C86" stroke-width="1.6"/>
-  <text x="1528.0" y="143" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="16" font-weight="700" fill="#0A5C63" text-anchor="middle">store</text>
-</g>
-  <g id="arrow-7">
-  <line x1="1419" y1="137.0" x2="1429.0" y2="137.0" stroke="#0E7C86" stroke-width="1.8" stroke-linecap="round"/>
-  <polygon points="1437.0,137.0 1428.0,132.1 1428.0,141.9" fill="#0E7C86"/>
-</g>
-  <rect x="1440" y="178" width="176" height="300" rx="14" fill="#F5F7FA" stroke="none" stroke-width="0"/>
-  <g id="illustration-8">
-  <g id="repository">
-  <path d="M1476.0,246.56 v88.88 a52.0,14.560000000000002 0 0 0 104,0 v-88.88" fill="#EEF0FD" stroke="#4338CA" stroke-width="1.6"/>
-  <ellipse cx="1528.0" cy="246.56" rx="52.0" ry="14.560000000000002" fill="#FFFFFF" stroke="#4338CA" stroke-width="1.6"/>
-  <path d="M1476.0,285.1 a52.0,14.560000000000002 0 0 0 104,0" fill="none" stroke="#4338CA" stroke-width="1.1199999999999999" opacity="0.5"/>
-</g>
-  <text x="1528.0" y="320" font-family="'JetBrains Mono', Menlo, Consolas, monospace" font-size="12" font-weight="700" fill="#4338CA" text-anchor="middle">repository</text>
-  <g id="arrow-in">
-  <line x1="1528.0" y1="216" x2="1528.0" y2="226.0" stroke="#4338CA" stroke-width="2" stroke-linecap="round"/>
-  <polygon points="1528.0,234.0 1533.0,225.0 1523.0,225.0" fill="#4338CA"/>
-</g>
-</g>
-  <g id="caption-8">
-  <text x="1528.0" y="436" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#172033" text-anchor="middle">Uploaded to the</text>
-  <text x="1528.0" y="455" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#172033" text-anchor="middle">repository</text>
-</g>
-</g>
-<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo5NzkzMmI2Zi00NDYyLTQwMTUtOTk5YS1kMDY4YWE1OThkODcAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaJ8J8bhc2OyXZc9AyWf3P5gAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDpiMDk0ZTcyNi0zYjliLTRiN2MtYTE1Yy01MTZhYTIyNzQ1YWFscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoIDCubNx7WVe9YV7HDDVD7gAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggkKgLTb4hyBWlfmCnxmBS4wmE/38Gad7rMt+tY0l0AWmkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaLuxLF82WNG+HHdpxugKu5EAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIBL3mdzzl7ImZNPL0fWOmq72hUJoMG2Rxbkq+UAqglKSZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GYsYZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjk3OTMyYjZmLTQ0NjItNDAxNS05OTlhLWQwNjhhYTU5OGQ4Ny9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjJjOGVmNDBkLTE4NDktNGMzYy1iNGI2LTU4M2ZmNGYzMjJkYXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCCQqAtNviHIFaV+YKfGYFLjCYT/fwZp3usy361jSXQBaaJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFgg7+o+33Up0/KS0vz8KyXMwKx0olJGRqqg4wFvyH6ViyWiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFgg/zSY/Z62aCCgoIizjvp3/VF+dUmZetXAb3wWG9omZXx0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQHhD7/NotzLj//jHuSBQDshLeAsHHZnZYS5D07/MBuojK+sqcDjkXxQDIohR5kjyT9xA5usNYa4QaOJ8FjSe5Hk=</c2pa:manifest></metadata></svg>
+</svg>

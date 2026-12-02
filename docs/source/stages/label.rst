@@ -17,8 +17,7 @@ accessions of sources that don't, e.g. ``collate orthanc``:
 
     $ accessionflow label xnat /data/staging/collated /data/staging/labelled
 
-* ``INPUT_DIR`` — the ``collate`` output directory, or the output of ``attach`` if it
-  ran after ``collate`` (``ACFLOW_INPUT_DIR``)
+* ``INPUT_DIR`` — the ``collate`` output directory (``ACFLOW_INPUT_DIR``)
 * ``OUTPUT_DIR`` — where the labelled accessions are written (``ACFLOW_OUTPUT_DIR``)
 
 Each label is taken from a metadata field, or composed from several with a format

@@ -61,7 +61,8 @@ session replaces it. A copy is built in the store's own ``__build__`` directory 
 renamed into place, so it is never seen half-written. The copies stay after the later
 stages have consumed the delivered accessions, so that secondary files that can't be
 labelled on their own (e.g. raw PET list-mode files) can be matched to their session
-later. ``attach`` doesn't read the store yet.
+later (see :ref:`source-folder-secondary`). A copy is removed once its session's
+secondary accession has been combined.
 
 What can't be delivered is kept, never deleted:
 
@@ -80,8 +81,10 @@ What can't be delivered is kept, never deleted:
 
     OUTPUT_DIR/
         6ccca774af6dd3be_combined/            # a combined accession, for the later stages
+        6ccca774af6dd3be_secondary/           # its combined secondary accession
         __runs__/                             # accession runs, waiting to be combined
             3f9a0c1d2e4b5a67_20261125073856_a3f09c/
+        __secondary_runs__/                   # secondary accession runs, likewise
         __metadata_store__/                   # metadata-only copies of the accessions
             6ccca774af6dd3be/
         __processing__/                       # a run's claimed files, while it runs
@@ -92,7 +95,96 @@ What can't be delivered is kept, never deleted:
 The directories whose names start with ``__`` are skipped by the later stages. From
 Python, the two parts are
 ``accessionflow.sources.folder.api.collate_primary_accession_run`` and
-``accessionflow.api.combine_primary_accession_runs`` (see :doc:`/reference/api`).
+``accessionflow.api.combine_primary_accession_runs``, and for secondary files
+``accessionflow.sources.folder.api.collate_secondary_accession_run`` and
+``accessionflow.api.combine_secondary_accession_runs`` (see :doc:`/reference/api`).
+
+
+.. _source-folder-secondary:
+
+Secondary files
+---------------
+
+Some of the files an imaging device produces don't carry the metadata to work out their
+project, subject and session, e.g. the raw list-mode and count-rate files a Siemens PET
+scanner exports beside its DICOM images. ``collate folder`` collates these *secondary*
+files too, by matching each one to an accession it has already combined from the
+*primary* files, through the copy of that accession's metadata in the metadata store,
+and taking its labels and metadata from there. Each loop, after the primary files are
+collated and combined:
+
+1. **A secondary run.** The files in ``--secondary-input`` (a directory or glob
+   pattern, as ``INPUT_PATHS``, which can be repeated) are matched to the copies in the
+   metadata store. For each copy, ``--secondary-glob`` is filled in from the copy's
+   metadata (its ``{field}`` placeholders) and selects its files: a relative pattern is
+   resolved against each ``--secondary-input`` directory, an absolute one against the
+   files' paths. A file no copy selects yet, e.g. because its primary files haven't
+   been combined, stays where it is for a later run. The selected files are claimed,
+   and ``--secondary-id-pattern``, a regular expression matched against each one's
+   path, gives the acquisition it belongs to (its named group ``id``, and optionally
+   ``type``) and its resource (``resource``). A file whose acquisition is one of the
+   copy's joins an acquisition of that ID, type and metadata; any other gets a new
+   acquisition, typed by ``type``, or its ID. Each copy's files are delivered as a
+   *secondary accession run*, ``<name>_<run-uid>``, to ``--secondary-runs-dir`` (by
+   default ``OUTPUT_DIR/__secondary_runs__``).
+2. **Combining.** The secondary accession runs of each session that has had no new one
+   for ``--wait-period`` seconds are combined into one accession in ``OUTPUT_DIR``,
+   ``<name>_<secondary-label>`` (``--secondary-label``, ``secondary`` by default),
+   beside the session's ``<name>_<primary-label>``, and the session's copy is removed
+   from the metadata store, as it is no longer needed. Secondary files of the session
+   that arrive later match no copy, so they stay in the input.
+
+A file that is selected but can't be delivered is moved to ``--unprocessed-dir``, with
+the reason ``unmatched`` and a ``detail`` in ``unprocessed.json``: one that more than
+one copy selects, one whose path ``--secondary-id-pattern`` doesn't match, one that
+isn't a ``--secondary-datatype``, or one whose ``type`` differs from the copy's
+acquisition of the same ID. The secondary part shares ``--working-dir``,
+``--unprocessed-dir``, ``--error-dir``, ``--metadata-store``, ``--wait-period``,
+``--copy-mode`` and ``--on-resource-clash`` with the primary part.
+
+For example, to collate DICOM from ``/data/incoming/dicom`` and the raw PET files from
+``/data/incoming/raw``, each in a directory named after its patient ID::
+
+    accessionflow collate folder /data/incoming/dicom /data/staging \
+        --wait-period 600 \
+        --secondary-input /data/incoming/raw \
+        --secondary-datatype "medimage/vnd.siemens.syngo-mi.vr20b.raw-data" \
+        --secondary-glob "{PatientID}/*.ptd" \
+        --secondary-id-pattern '.*/[^.]+\.[^.]+\.[^.]+\.(?P<id>\d+)\.[A-Z]+_(?P<resource>[^.]+).*'
+
+Some limits:
+
+* ``--secondary-input`` must be in folders separate from ``INPUT_PATHS``; an overlap is
+  refused before anything is collated.
+* The placeholders are filled in from the copy's saved metadata, so they can't use the
+  attributes of a DICOM value, e.g. ``{PatientName.family_name}``; use the whole field,
+  e.g. ``{PatientName}``, with ``--secondary-spaces-to-underscores`` if the file names
+  have underscores for spaces.
+* ``--secondary-label`` can't be the same as ``--primary-label``.
+
+.. _source-folder-from-attach:
+
+Moving from ``attach``
+^^^^^^^^^^^^^^^^^^^^^^
+
+The ``attach`` command, which matched secondary files to the staged accessions in a
+directory, is deprecated (see :doc:`/stages/attach`). Its arguments move onto the
+options of ``collate folder``:
+
+=========================================  ============================================
+``attach``                                 ``collate folder``
+=========================================  ============================================
+the directory ``GLOB`` searched            ``--secondary-input``
+``DATATYPE``                               ``--secondary-datatype``
+``GLOB``                                   ``--secondary-glob``, relative to
+                                           ``--secondary-input``
+``ID_PATTERN``                             ``--secondary-id-pattern``
+``--spaces-to-underscores``                ``--secondary-spaces-to-underscores``
+``INPUT_DIR``, ``OUTPUT_DIR``              none: the files are matched to the
+                                           accessions ``collate folder`` combines, and
+                                           delivered beside them
+``--unlink-source``                        none: the files are always moved
+=========================================  ============================================
 
 
 .. _source-folder-grouping:

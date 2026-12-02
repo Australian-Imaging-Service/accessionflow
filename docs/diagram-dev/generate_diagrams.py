@@ -226,8 +226,7 @@ def title_block(x, title, subtitle):
 
 
 STAGES = [
-    ("collate", ["Group files into", "accessions"], False),
-    ("attach", ["Link secondary data", "to its accession"], True),
+    ("collate", ["Group primary and", "secondary files"], False),
     ("label", ["Assign project,", "subject, session IDs"], False),
     ("deidentify", ["Remove identifying", "header metadata"], True),
     ("package", ["Package acquisitions", "into resources"], True),
@@ -266,17 +265,15 @@ def flex_panel(x, y, w, h, title, sub):
 
 
 def flex_reordered(x, y, w, h):
-    P = flex_panel(
-        x, y, w, h, "Reorder stages", "e.g. attach secondary data after labelling"
-    )
+    P = flex_panel(x, y, w, h, "Reorder stages", "e.g. annotate after de-identifying")
     P.append(tag(x + w - 20 - 80, y + 14, "reordered", AMBER, AMBER_L, anchor="start"))
     cy = y + h / 2 - 2
     cx = x + 24
+    # collate folder labels as it collates, so this chain has no label stage
     seq = [
         ("collate", "stage"),
-        ("label", "stage"),
-        ("attach", "moved"),
         ("deidentify", "opt"),
+        ("annotate", "moved"),
         ("store", "stage"),
     ]
     for i, (n, k) in enumerate(seq):
@@ -328,8 +325,7 @@ def flex_branched(x, y, w, h):
 
 # ------------------------------------------------- 1. pipeline overview (README)
 OVERVIEW_STAGES = [
-    ("collate", ["Group files into", "accessions"], False),
-    ("attach", ["Link secondary data", "to its accession"], True),
+    ("collate", ["Group primary and", "secondary files"], False),
     ("label", ["Assign project,", "subject, session IDs"], False),
     ("annotate", ["Record metadata to", "upload with the data"], True),
     ("deidentify", ["Remove identifying", "header metadata"], True),
@@ -340,7 +336,7 @@ COMING_STAGES = [("verify", "Check acquisitions against the expected protocol")]
 
 
 def overview():
-    W, H = 1610, 740
+    H = 740
     out = [
         title_block(
             40,
@@ -366,6 +362,8 @@ def overview():
 
     x0, sw_, gap = 244, 136, 24
     xs = [x0 + i * (sw_ + gap) for i in range(len(OVERVIEW_STAGES))]
+    # The repositories column and the right margin follow the last stage
+    W = xs[-1] + sw_ + 270
     out.append(arrow(196 + 4, cy, xs[0] - 4, cy, SLATE, id="arrow-source"))
     stage_groups = []
     for i, (name, desc, opt) in enumerate(OVERVIEW_STAGES):
@@ -585,7 +583,7 @@ def series_stack(x, y, lbl, color=TEAL, fill=TEAL_L):
 
 
 def stage_by_stage():
-    W, H = 1656, 520
+    H = 520
     out = [
         title_block(
             40,
@@ -595,12 +593,12 @@ def stage_by_stage():
     ]
     cols = [("incoming", None, False)] + [(n, d, o) for n, d, o in OVERVIEW_STAGES]
     cw, gap, x0 = 176, 24, 40
+    W = x0 * 2 + len(cols) * cw + (len(cols) - 1) * gap
     hy, hh = 116, 42
     py, ph = 178, 300
     captions = {
         "incoming": ["Primary and secondary", "data arrive unsorted"],
-        "collate": ["Sorted into accessions", "and acquisitions"],
-        "attach": ["Secondary data linked", "to its accession"],
+        "collate": ["Sorted into accessions,", "secondary data joined"],
         "label": ["Project, subject and", "session IDs assigned"],
         "annotate": ["Chosen & derived fields", "recorded for upload"],
         "deidentify": ["Identifying header", "fields removed"],
@@ -679,34 +677,30 @@ def stage_by_stage():
                         stroke=AMBER if raw else SLATE,
                     )
                 )
-        elif name in ("collate", "attach"):
+        elif name == "collate":
+            # The primary files sorted into acquisitions, and a secondary file joined
+            # to the accession they belong to
             ill += session_box(cx, iy, h=170)
-            n = 3 if name == "collate" else 2
-            for k in range(n):
-                sx = cx - 62 + k * 44 + (0 if n == 3 else 0)
-                ill.append(series_stack(sx, iy + 26, f"S{k + 1}"))
-            if name == "collate":
-                for k in range(3):
-                    ill.append(series_stack(cx - 62 + k * 44, iy + 92, f"S{k + 4}"))
-            else:
-                for k in range(2):
-                    ill.append(series_stack(cx - 62 + k * 44, iy + 92, f"S{k + 3}"))
-                # attached raw file
-                ax_, ay_ = cx + 28, iy + 58
-                ill.append(file_icon(ax_, ay_, fill=AMBER_L, stroke=AMBER, sw=1.6))
-                ill.append(
-                    text(ax_ + 11, ay_ + 46, "secondary", 9.5, 600, AMBER, mono=True)
+            for k in range(2):
+                ill.append(series_stack(cx - 62 + k * 44, iy + 26, f"S{k + 1}"))
+            for k in range(2):
+                ill.append(series_stack(cx - 62 + k * 44, iy + 92, f"S{k + 3}"))
+            # secondary raw file
+            ax_, ay_ = cx + 28, iy + 58
+            ill.append(file_icon(ax_, ay_, fill=AMBER_L, stroke=AMBER, sw=1.6))
+            ill.append(
+                text(ax_ + 11, ay_ + 46, "secondary", 9.5, 600, AMBER, mono=True)
+            )
+            ill.append(
+                group(
+                    "plus",
+                    [
+                        f'<circle cx="{ax_ + 24}" cy="{ay_ - 2}" r="9" fill="{AMBER}"/>',
+                        line(ax_ + 19.5, ay_ - 2, ax_ + 28.5, ay_ - 2, ON, 2),
+                        line(ax_ + 24, ay_ - 6.5, ax_ + 24, ay_ + 2.5, ON, 2),
+                    ],
                 )
-                ill.append(
-                    group(
-                        "plus",
-                        [
-                            f'<circle cx="{ax_ + 24}" cy="{ay_ - 2}" r="9" fill="{AMBER}"/>',
-                            line(ax_ + 19.5, ay_ - 2, ax_ + 28.5, ay_ - 2, ON, 2),
-                            line(ax_ + 24, ay_ - 6.5, ax_ + 24, ay_ + 2.5, ON, 2),
-                        ],
-                    )
-                )
+            )
         elif name == "label":
             ill += session_box(cx, iy, h=170, label="MR01")
             rows = [("project", "PRJ001"), ("subject", "SUBJ042"), ("session", "MR01")]
@@ -1304,11 +1298,7 @@ def chip_row(x, y, names, gap=14, size=12):
         kind = (
             "push"
             if n == "push"
-            else (
-                "opt"
-                if n in ("attach", "annotate", "deidentify", "package")
-                else "stage"
-            )
+            else ("opt" if n in ("annotate", "deidentify", "package") else "stage")
         )
         g, w = chip2(x, y, n, kind, size=size)
         parts.append(g)
@@ -1449,7 +1439,7 @@ def deployment():
         text(ax + 20, ay + 28, "accessionflow", 16, 700, TEAL_D, "start", mono=True),
         text(ax + 160, ay + 28, "command-line stages", 12.5, 500, MUTED, "start"),
     ]
-    r1, _, _ = chip_row(ax + 20, ay + 52, ["collate", "attach", "label", "annotate"])
+    r1, _, _ = chip_row(ax + 20, ay + 52, ["collate", "label", "annotate"])
     r2, e2, _ = chip_row(ax + 20, ay + 98, ["deidentify", "package"])
     box += r1 + r2
     ya, yb = ay + 113, ay + 159  # centre lines of the A and B rows
@@ -1468,7 +1458,7 @@ def deployment():
         text(
             ax + 20,
             ay + 204,
-            "Secondary data (too little metadata to collate alone) is attached to its accession",
+            "collate also joins secondary data (too little metadata alone) to its accession",
             11,
             400,
             MUTED,
@@ -1557,7 +1547,7 @@ def deployment():
         text(
             160,
             y1 + 50,
-            "push moves data between locations. collate and attach always run on site, so push comes after them; any number of pushes.",
+            "push moves data between locations. collate always runs on site, so push comes after it; any number of pushes.",
             13,
             400,
             MUTED,
@@ -1588,7 +1578,6 @@ def deployment():
             "upload directly from site",
             [
                 "collate",
-                "attach",
                 "label",
                 "annotate",
                 "deidentify",
@@ -1601,7 +1590,6 @@ def deployment():
             "only de-identified data leaves",
             [
                 "collate",
-                "attach",
                 "label",
                 "annotate",
                 "deidentify",
@@ -1615,7 +1603,6 @@ def deployment():
             "process centrally",
             [
                 "collate",
-                "attach",
                 "push",
                 "label",
                 "annotate",
