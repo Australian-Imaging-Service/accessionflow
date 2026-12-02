@@ -45,6 +45,7 @@ __all__ = [
     "ReserveBuildDir",
     "SelectQuietGroups",
     "StoreMetadataSkeleton",
+    "check_metadata_store",
     "check_primary_label",
     "remove_accession_runs",
 ]
@@ -490,6 +491,20 @@ def _to_path(value: Path | str | None) -> Path | None:
     return None if value is None else Path(value)
 
 
+def check_metadata_store(metadata_store: Path | None) -> None:
+    """Checks the metadata store a step is configured with
+
+    Raises
+    ------
+    ValueError
+        if it is missing (None), or exists but isn't a directory
+    """
+    if metadata_store is None or not str(metadata_store):
+        raise ValueError("A metadata store is required")
+    if metadata_store.exists() and not metadata_store.is_dir():
+        raise ValueError(f"The metadata store '{metadata_store}' isn't a directory")
+
+
 @attrs.define
 class StoreMetadataSkeleton(Step):
     """Keeps a metadata-only copy of a delivered combined accession in the metadata
@@ -517,12 +532,7 @@ class StoreMetadataSkeleton(Step):
     metadata_store: Path | None = attrs.field(converter=_to_path)
 
     def _check_configuration(self) -> None:
-        if self.metadata_store is None or not str(self.metadata_store):
-            raise ValueError("A metadata store is required")
-        if self.metadata_store.exists() and not self.metadata_store.is_dir():
-            raise ValueError(
-                f"The metadata store '{self.metadata_store}' isn't a directory"
-            )
+        check_metadata_store(self.metadata_store)
 
     def _build_dir(self, run_uid: str) -> Path:
         assert self.metadata_store is not None

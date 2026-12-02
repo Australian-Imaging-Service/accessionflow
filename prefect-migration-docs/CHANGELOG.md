@@ -1564,6 +1564,33 @@ left for the next combine.
 
 #### Dated entries
 
+- 2026-12-02, Phase 1d, S1: the secondary matching steps (`api/collate/secondary.py`,
+  exported from `accessionflow.api.collate`).
+  - `ListMetadataSkeletons(metadata_store)`: `check_configuration` refuses a missing
+    store or one that isn't a directory (`check_metadata_store`, now shared with
+    `StoreMetadataSkeleton` and exported); `act() -> list[Accession]` loads the
+    skeletons `<metadata_store>/<name>`, sorted by name, skipping hidden and `__…__`
+    entries, files and other names, and logging and skipping a skeleton that can't be
+    loaded. An empty list if the store doesn't exist.
+  - `MatchSecondaryFiles(datatype, glob, identity_pattern, spaces_to_underscores=False)`:
+    `check_configuration` refuses an empty glob and an identity pattern that isn't a
+    valid regular expression or lacks the `id` or `resource` group; `act(claimed,
+    skeletons) -> SecondaryMatches`. For each skeleton the glob is filled from its
+    metadata, then resolved against the run's input roots if relative, or the files'
+    original paths if absolute, and run over the claimed copy. A file selected by
+    exactly one skeleton, whose original path the identity pattern matches, and which
+    is of the datatype, is matched; any other file is unmatched, with the reason. A
+    skeleton whose metadata can't fill the glob is skipped, with a warning.
+  - Result types `MatchedFile` (`claimed`, `original`, `fileset`, `acquisition_id`,
+    `acquisition_type`, `resource`) and `SecondaryMatches` (`matched` by skeleton name,
+    `unmatched` and `skipped`, each with the reason), both frozen and picklable.
+  - New helpers in `helpers/attached_files.py`: `check_identity_pattern`, `fill_glob`
+    and `identify_attached`. `Accession.attach_files` uses them, with its behaviour
+    unchanged, except that `--spaces-to-underscores` no longer also changes the spaces
+    in the primary files' directory names, which made such a glob match nothing.
+  - Decided: see `ROADMAP.md`, Phase 1d, "Decided in S1". Tests:
+    `api/tests/collate/test_secondary.py` and `helpers/tests/test_attached_files.py`.
+    CLI unchanged.
 - 2026-12-01, Phase 1c, P3: the metadata store.
   - `combine_primary_accession_runs(runs_dir, output_dir, error_dir, metadata_store,
     quiet_period, primary_label, *, ...)`: the new **required** `metadata_store`

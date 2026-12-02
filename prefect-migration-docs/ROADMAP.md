@@ -127,7 +127,7 @@ The phases follow the pipeline order:
 | 1 | Collate, core and folder source. See [`CHANGELOG.md`](CHANGELOG.md#phase-1-collate-core-and-folder-source) | Done |
 | 1b | Accession runs and the combine API. See [`CHANGELOG.md`](CHANGELOG.md#phase-1b-accession-runs-and-the-combine-api) | Done |
 | 1c | Primary accessions and the metadata store. See [`CHANGELOG.md`](CHANGELOG.md#phase-1c-primary-accessions-and-the-metadata-store) | Done |
-| 1d | [Secondary accessions](#phase-1d-secondary-accessions) | Planned |
+| 1d | [Secondary accessions](#phase-1d-secondary-accessions) | In progress |
 | 2 | [Collate step API hand-off](#phase-2-collate-step-api-hand-off) to the flows repository, proving the pattern before it is repeated | Planned |
 | 3 | [Collate, Orthanc source](#phase-3-collate-orthanc-source) | Planned |
 | 4 | Attach: absorbed by [Phase 1d](#phase-1d-secondary-accessions) | Replaced |
@@ -144,7 +144,7 @@ docs, the pickle and retry contract tests, an extension of the CLI snapshot test
 
 ## Phase 1d: Secondary accessions
 
-Status: Planned. The next step, before Phase 2.
+Status: In progress (2026-12-02): S1 done. The next step, before Phase 2.
 
 Imaging devices also produce **secondary** files, e.g. raw PET list-mode files, which
 don't carry enough metadata to work out their project, subject and session on their
@@ -192,14 +192,34 @@ Decided when it was planned:
   (`Accession.from_metadata_yaml`), is retired. The `attach` command is under the CLI contract (principle 11), so what it
   becomes is settled in S5.
 
+Decided in S1:
+
+- A relative glob is resolved against each of the run's input roots, an absolute one
+  against the files' original paths; either way the `glob` module (recursive `**`)
+  runs over the run's claimed copy, so only the run's own files can be selected.
+- The identity pattern is matched against each file's original absolute path, as
+  `attach` does, so existing patterns keep working.
+- A file is matched only if exactly one skeleton's glob selects it and the identity
+  pattern matches its path. Any other file, including one that more than one skeleton
+  selects, is left unmatched with the reason, for S2 to move to the unprocessed
+  directory; it never fails its skeleton.
+- A skeleton whose metadata can't fill in the glob is skipped with a warning. The glob
+  is filled from the skeleton's saved (JSON) metadata, so the attributes of a DICOM
+  value, e.g. `{PatientName.family_name}`, which `attach` can use on live metadata,
+  aren't available.
+
 **Steps.** Each one is reviewed and recorded on its own, and leaves the tests passing:
 
-- **S1. Matching steps.** `ListMetadataSkeletons(metadata_store)` loads the store's
-  skeletons; `MatchSecondaryFiles(datatype, glob, identity_pattern,
-  spaces_to_underscores)`, whose `act(claimed_files, skeletons)` gives each skeleton's
-  matched files with their acquisition ID, type and resource name. Both are factored
-  out of `Accession.attach_files`, which uses them until S5, so the two can't drift. A
-  file that matches more than one skeleton is an error.
+- **S1. Matching steps.** Done (2026-12-02), recorded in
+  [`CHANGELOG.md`](CHANGELOG.md) (Step API). `ListMetadataSkeletons(metadata_store)`
+  loads the store's skeletons; `MatchSecondaryFiles(datatype, glob, identity_pattern,
+  spaces_to_underscores)`, whose `act(claimed_files, skeletons)` returns a
+  `SecondaryMatches`: each skeleton's matched files (`MatchedFile`, with their
+  acquisition ID, type and resource name), the unmatched files with their reasons, and
+  the skipped skeletons (`api/collate/secondary.py`). The matching is in shared helpers
+  (`helpers/attached_files.py`), which `Accession.attach_files` also uses until S5, so
+  the two can't drift. A file that more than one skeleton selects is unmatched (see
+  "Decided in S1").
 - **S2. `collate_secondary_accession_run`.** The composite: claim, list the skeletons,
   match, build each secondary accession run from its skeleton, deliver, and move what
   wasn't matched to the unprocessed directory, with the same error handling and
@@ -218,10 +238,6 @@ Decided when it was planned:
 
 **Open questions**, each settled in the step named:
 
-- **S1:** what the glob is matched against. Today it is resolved against the
-  directories of the accession's primary files, or as an absolute path. A skeleton has
-  no resources, so is the glob filled in from its metadata and matched against the
-  claimed files' paths, relative to their input root?
 - **S2:** does a secondary accession run carry all of its skeleton's acquisitions (their
   metadata, with no resources), or only the acquisitions that have secondary files?
 - **S3:** secondary files of a session that arrive after its copy in the metadata store

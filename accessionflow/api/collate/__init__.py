@@ -39,6 +39,7 @@ from .combine import (
     ReserveBuildDir,
     SelectQuietGroups,
     StoreMetadataSkeleton,
+    check_metadata_store,
     check_primary_label,
     remove_accession_runs,
 )
@@ -71,6 +72,12 @@ from .save import (
     remove_claimed_files,
     save_to_build_dir,
     warn_if_hardlinks_unavailable,
+)
+from .secondary import (
+    ListMetadataSkeletons,
+    MatchedFile,
+    MatchSecondaryFiles,
+    SecondaryMatches,
 )
 
 __all__ = [
@@ -133,4 +140,9 @@ __all__ = [
     "ReserveBuildDir",
     "SelectQuietGroups",
     "StoreMetadataSkeleton",
+    "check_metadata_store",
+    "ListMetadataSkeletons",
+    "MatchSecondaryFiles",
+    "MatchedFile",
+    "SecondaryMatches",
 ]

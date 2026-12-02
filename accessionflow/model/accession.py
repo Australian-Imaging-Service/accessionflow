@@ -47,6 +47,7 @@ from accessionflow.helpers.arg_types import (
     IDSpec,
     OnResourceClash,
 )
+from accessionflow.helpers.attached_files import fill_glob, identify_attached
 from accessionflow.helpers.fields import Fields
 from accessionflow.helpers.metadata import Metadata
 from accessionflow.helpers.run_uid import (
@@ -978,24 +979,21 @@ class Accession:
             # with current session
             attached_fspaths: set[Path] = set()
             primary_parents = self.primary_parents
-            if primary_parents:
-                for parent_dir in primary_parents:
-                    assoc_glob = str(
-                        parent_dir / attached_files.glob.format(**self.metadata)
+            if primary_parents or self.metadata:
+                assoc_glob = fill_glob(
+                    attached_files.glob, self.metadata, spaces_to_underscores
+                )
+                # Relative to the directories of the primary files, if there are any
+                for parent_dir in primary_parents or [None]:
+                    pattern = (
+                        assoc_glob
+                        if parent_dir is None
+                        else str(parent_dir / assoc_glob)
                     )
-                    if spaces_to_underscores:
-                        assoc_glob = assoc_glob.replace(" ", "_")
                     # Select files using the constructed glob pattern
                     attached_fspaths.update(
-                        Path(p) for p in glob(assoc_glob, recursive=True)
+                        Path(p) for p in glob(pattern, recursive=True)
                     )
-            elif self.metadata:
-                assoc_glob = attached_files.glob.format(**self.metadata)
-                if spaces_to_underscores:
-                    assoc_glob = assoc_glob.replace(" ", "_")
-                attached_fspaths.update(
-                    Path(p) for p in glob(assoc_glob, recursive=True)
-                )
 
             logger.info(
                 "Found %s attached file paths matching '%s'",
@@ -1006,18 +1004,12 @@ class Accession:
             # Identify scan id, type and resource names from deidentified file paths
             assoc_re = re.compile(attached_files.identity_pattern)
             for fspath in tqdm(attached_fspaths, "sorting files into resources"):
-                match = assoc_re.match(str(fspath))
-                if not match:
-                    raise RuntimeError(
-                        f"Regular expression '{attached_files.identity_pattern}' "
-                        f"did not match file path {fspath}"
-                    )
-                scan_id = match.group("id")
-                resource_name = match.group("resource")
                 try:
-                    scan_type = match.group("type")
-                except IndexError:
-                    scan_type = scan_id
+                    scan_id, scan_type, resource_name = identify_attached(
+                        str(fspath), assoc_re
+                    )
+                except ValueError as e:
+                    raise RuntimeError(str(e)) from e
                 fspaths = from_paths([fspath], attached_files.datatype)
                 self.add_resource(
                     scan_id,
