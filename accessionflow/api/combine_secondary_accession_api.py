@@ -54,11 +54,11 @@ def combine_secondary_accession_runs(
 
     These are the steps of `combine_quiet_groups`, with `RemoveMetadataSkeleton` after
     each delivery. Secondary files of a session that arrive after its copy was removed
-    match nothing, and are left in the unprocessed directory by the next secondary
-    collate run. A group whose ``<name>_<secondary_label>`` is still in the output
-    directory, e.g. after the session's primary accession was combined again, is an
-    error, as in `combine_primary_accession_runs`: its accession runs are moved to the
-    error directory, and the delivered accession is untouched.
+    are selected by no skeleton, so they stay in the input, as the secondary collate
+    run doesn't claim them. A group whose ``<name>_<secondary_label>`` is still in the
+    output directory, e.g. after the session's primary accession was combined again, is
+    an error, as in `combine_primary_accession_runs`: its accession runs are moved to
+    the error directory, and the delivered accession is untouched.
 
     Errors are returned rather than logged: the caller summarises them.
 

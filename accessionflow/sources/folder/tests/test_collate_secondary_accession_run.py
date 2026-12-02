@@ -133,15 +133,27 @@ def test_collate_secondary_delivers_a_run_per_skeleton(dirs: Dirs) -> None:
 
 
 def test_collate_secondary_leaves_unmatched_files(dirs: Dirs) -> None:
+    """A file no skeleton selects stays in the input for a later run (Phase 1d, S4); a
+    file a skeleton selects but the identity pattern doesn't match is unprocessed"""
     write_skeleton(dirs.store, "s1", PatientID="P01")
     errors = _run(dirs, "P01/602.LISTMODE.dat", "P01/notes.dat", "P99/603.LISTMODE.dat")
     assert errors == []
     assert sorted(_delivered(dirs)) == ["s1"]
+    assert (dirs.inbox / "P99" / "603.LISTMODE.dat").exists()
     reasons = _unprocessed(dirs)
-    assert sorted(reasons) == ["P01/notes.dat", "P99/603.LISTMODE.dat"]
-    assert reasons["P99/603.LISTMODE.dat"]["reason"] == "unmatched"
-    assert reasons["P99/603.LISTMODE.dat"]["detail"] == "selected by no skeleton's glob"
+    assert sorted(reasons) == ["P01/notes.dat"]
+    assert reasons["P01/notes.dat"]["reason"] == "unmatched"
     assert "did not match file path" in reasons["P01/notes.dat"]["detail"]
+
+
+def test_collate_secondary_claims_waiting_files_once_matched(dirs: Dirs) -> None:
+    """A file that waited in the input is collated once its skeleton is stored"""
+    assert _run(dirs, "P01/602.LISTMODE.dat") == []
+    assert (dirs.inbox / "P01" / "602.LISTMODE.dat").exists()
+    write_skeleton(dirs.store, "s1", PatientID="P01")
+    assert _run(dirs, "P01/602.LISTMODE.dat") == []
+    assert sorted(_delivered(dirs)) == ["s1"]
+    assert not (dirs.inbox / "P01" / "602.LISTMODE.dat").exists()
 
 
 def test_collate_secondary_type_clash_is_an_error(dirs: Dirs) -> None:
@@ -237,9 +249,12 @@ def test_collate_secondary_bad_configuration_changes_nothing(
 
 
 def test_collate_secondary_without_skeletons(dirs: Dirs) -> None:
+    """With nothing to match, nothing is claimed and no run is reserved"""
     assert _run(dirs, "P01/602.LISTMODE.dat") == []
     assert _delivered(dirs) == {}
-    assert _unprocessed(dirs)["P01/602.LISTMODE.dat"]["reason"] == "unmatched"
+    assert (dirs.inbox / "P01" / "602.LISTMODE.dat").exists()
+    assert not dirs.working.exists()
+    assert not dirs.unprocessed.exists()
 
 
 def test_collate_secondary_runs_group_for_combining(dirs: Dirs) -> None:

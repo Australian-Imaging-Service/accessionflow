@@ -43,6 +43,7 @@ __all__ = [
     "COMBINED_FROM_KEY",
     "METADATA_STORE_NAME_DEFAULT",
     "RUNS_NAME_DEFAULT",
+    "SECONDARY_RUNS_NAME_DEFAULT",
     "AccessionRunGroup",
     "CombineAccessionRuns",
     "DeliverCombined",
@@ -68,6 +69,10 @@ RUNS_NAME_DEFAULT = "__runs__"
 # The subdirectory of the output directory that the CLI keeps the metadata store in by
 # default (`StoreMetadataSkeleton`), skipped by the later stages for the same reason
 METADATA_STORE_NAME_DEFAULT = "__metadata_store__"
+
+# The subdirectory of the output directory that the CLI delivers the secondary accession
+# runs to by default (Phase 1d), skipped by the later stages for the same reason
+SECONDARY_RUNS_NAME_DEFAULT = "__secondary_runs__"
 
 
 @attrs.frozen

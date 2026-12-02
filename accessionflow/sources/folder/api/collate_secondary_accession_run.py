@@ -50,14 +50,17 @@ def collate_secondary_accession_run(
     1. Makes each step with its configuration, and checks every step's configuration
        (`Step.check_configuration`), e.g. the identity pattern and the metadata store,
        before anything is changed.
-    2. Reserves the run's UID by creating its directory, ``<working_dir>/<run_uid>/``
+    2. Lists the skeletons in the metadata store (`ListMetadataSkeletons`), and
+       selects the files some skeleton's glob selects (`MatchSecondaryFiles.select`).
+       The others stay in the input for a later run, e.g. until the primary accession
+       they belong to has been combined and its skeleton stored, or for good if it
+       never is. If none is selected, nothing is changed.
+    3. Reserves the run's UID by creating its directory, ``<working_dir>/<run_uid>/``
        (`ReserveRunUid`), with another UID if one is taken.
-    3. Claims the files into the run's directory (`ClaimInputFiles`). A file that
-       arrives after they were listed stays in the input, for the next run.
-    4. Lists the skeletons in the metadata store (`ListMetadataSkeletons`), and matches
-       the claimed files to them (`MatchSecondaryFiles`): a file is matched if exactly
-       one skeleton's glob selects it, and the identity pattern matches its original
-       path.
+    4. Claims the selected files into the run's directory (`ClaimInputFiles`), and
+       matches them to the skeletons (`MatchSecondaryFiles`): a file is matched if
+       exactly one skeleton's glob selects it, the identity pattern matches its
+       original path, and it is of the datatype.
     5. Builds each skeleton's matched files into a secondary accession run, with the
        skeleton's labels and metadata, holding only the acquisitions the files belong
        to (`BuildSecondaryAccessionRuns`). A file whose acquisition is one of the
@@ -65,9 +68,10 @@ def collate_secondary_accession_run(
        pattern gave it a different type, which leaves it unprocessed.
     6. Builds each run in ``<output_dir>/__build__/<run_uid>/`` and moves it to
        ``<output_dir>/<name>_<run_uid>/`` (`DeliverAccessionRuns`).
-    7. Moves the files that weren't delivered (unmatched, not built, or of a run that
-       failed) to ``<unprocessed_dir>/<run_uid>/``, with the reason for each in its
-       ``unprocessed.json`` (`FinishClaim`).
+    7. Moves the claimed files that weren't delivered (selected by more than one
+       skeleton, not matched by the identity pattern, not of the datatype, not built,
+       or of a run that failed) to ``<unprocessed_dir>/<run_uid>/``, with the reason
+       for each in its ``unprocessed.json`` (`FinishClaim`).
 
     Each step's clean-up (`Step.clean_up`) is registered as the step acts, and runs
     when the run ends, in reverse order. If a step raises, including the claim part
@@ -77,8 +81,9 @@ def collate_secondary_accession_run(
     directory if nothing is left in it (`ReserveRunUid.clean_up`). An interrupt (e.g.
     Ctrl-C) leaves the claim in the working directory.
 
-    Errors are returned rather than logged: the caller summarises them. The files that
-    weren't matched, and the skeletons that were skipped, are logged as warnings.
+    Errors are returned rather than logged: the caller summarises them. The claimed
+    files that weren't matched, and the skeletons that were skipped, are logged as
+    warnings.
 
     Parameters
     ----------
@@ -148,13 +153,17 @@ def collate_secondary_accession_run(
     for step in (reserve, claim, list_skeletons, match, build, deliver, finish):
         step.check_configuration()
 
+    # Only the files some skeleton selects are claimed, the others stay in the input
+    skeletons = list_skeletons.act()
+    input_files = match.select(input_files, source_roots, skeletons)
+    if not input_files:
+        return []
     with ExitStack() as stack:
         run_uid = reserve.act()
         reserve.register_clean_up(stack, run_uid)
         # Before the claim acts, so that a claim that raises part way is moved too
         claim.register_clean_up(stack, run_uid)
         claimed = claim.act(input_files, run_uid, source_roots)
-        skeletons = list_skeletons.act()
         matches = match.act(claimed, skeletons)
         built = build.act(matches, skeletons, run_uid)
         # Before the delivery acts, so that a build directory left part way is removed

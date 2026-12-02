@@ -290,3 +290,180 @@ def test_collate_folder_reads_its_options_from_the_environment(
         timedelta(seconds=30),
         "final",
     )
+
+
+# Secondary files (Phase 1d, S4) ------------------------------------------------------
+
+SECONDARY_ID_PATTERN = r".*/(?P<id>\d+)\.(?P<resource>[A-Z_]+)\.dat"
+
+
+def _secondary_inbox(tmp_path: Path, *relpaths: str) -> Path:
+    inbox = tmp_path / "secondary"
+    for relpath in relpaths:
+        path = inbox / relpath
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(relpath)
+    inbox.mkdir(exist_ok=True)
+    return inbox
+
+
+def _secondary_args(secondary_inbox: Path) -> list[str]:
+    return [
+        "--secondary-input",
+        str(secondary_inbox),
+        "--secondary-datatype",
+        "generic/file",
+        "--secondary-glob",
+        "{sess}/*.dat",
+        "--secondary-id-pattern",
+        SECONDARY_ID_PATTERN,
+    ]
+
+
+def test_collate_folder_collates_secondary_files(tmp_path: Path) -> None:
+    inbox = _inbox(tmp_path, "s1/a.json")
+    secondary = _secondary_inbox(tmp_path, "s1/602.LISTMODE.dat", "s9/603.LISTMODE.dat")
+    out = tmp_path / "out"
+    result = _run(
+        [
+            str(inbox),
+            str(out),
+            *JSON_ARGS,
+            *XNAT_ARGS,
+            "--raise-errors",
+            *_secondary_args(secondary),
+        ]
+    )
+    assert result.exit_code == 0, result.output
+    # The primary combine stored the copy the secondary run matched, and the secondary
+    # combine delivered the secondary accession beside the primary one and removed it
+    assert _names(out) == sorted([f"{S1}_combined", f"{S1}_secondary"])
+    combined = Accession.load(out / f"{S1}_secondary")
+    assert combined.labels == Accession.load(out / f"{S1}_combined").labels
+    assert list(combined.acquisitions["602"].resources) == ["LISTMODE"]
+    assert not (out / "__metadata_store__" / S1).exists()
+    assert _names(out / "__secondary_runs__") == []
+    # A file no copy matches stays where it is
+    assert (secondary / "s9" / "603.LISTMODE.dat").exists()
+    assert not (secondary / "s1" / "602.LISTMODE.dat").exists()
+
+
+@pytest.fixture
+def mocked_secondary(
+    monkeypatch: pytest.MonkeyPatch, mocked_api: tuple[MagicMock, MagicMock]
+) -> tuple[MagicMock, MagicMock]:
+    collate = MagicMock(return_value=[])
+    combine = MagicMock(return_value=[])
+    monkeypatch.setattr(collate_cli, "collate_secondary_accession_run", collate)
+    monkeypatch.setattr(collate_cli, "combine_secondary_accession_runs", combine)
+    return collate, combine
+
+
+def test_collate_folder_without_secondary_inputs(
+    tmp_path: Path, mocked_secondary: tuple[MagicMock, MagicMock]
+) -> None:
+    inbox = _inbox(tmp_path, "s1/a.json")
+    result = _run([str(inbox), str(tmp_path / "out")])
+    assert result.exit_code == 0, result.output
+    collate, combine = mocked_secondary
+    collate.assert_not_called()
+    combine.assert_not_called()
+
+
+def test_collate_folder_passes_the_secondary_defaults(
+    tmp_path: Path, mocked_secondary: tuple[MagicMock, MagicMock]
+) -> None:
+    from fileformats.generic import File
+
+    inbox = _inbox(tmp_path, "s1/a.json")
+    secondary = _secondary_inbox(tmp_path, "s1/602.LISTMODE.dat")
+    out = tmp_path / "out"
+    result = _run([str(inbox), str(out), *_secondary_args(secondary)])
+    assert result.exit_code == 0, result.output
+    collate, combine = mocked_secondary
+    assert collate.call_args.args == (
+        [secondary / "s1" / "602.LISTMODE.dat"],
+        out / "__secondary_runs__",
+        out / "__processing__",
+        out / "__unprocessed__",
+        out / "__error__",
+        out / "__metadata_store__",
+        File,
+        "{sess}/*.dat",
+        SECONDARY_ID_PATTERN,
+    )
+    assert collate.call_args.kwargs["source_roots"] == [secondary.absolute()]
+    assert collate.call_args.kwargs["spaces_to_underscores"] is False
+    assert combine.call_args.args == (
+        out / "__secondary_runs__",
+        out,
+        out / "__error__",
+        out / "__metadata_store__",
+        timedelta(0),
+        "secondary",
+    )
+
+
+def test_collate_folder_reads_the_secondary_options_from_the_environment(
+    tmp_path: Path, mocked_secondary: tuple[MagicMock, MagicMock]
+) -> None:
+    inbox = _inbox(tmp_path, "s1/a.json")
+    secondary = _secondary_inbox(tmp_path, "s1/602.LISTMODE.dat")
+    out = tmp_path / "out"
+    result = _run(
+        [str(inbox), str(out)],
+        env={
+            "ACFLOW_SECONDARY_INPUT": str(secondary),
+            "ACFLOW_SECONDARY_DATATYPE": "generic/file",
+            "ACFLOW_SECONDARY_GLOB": "{sess}/*.ptd",
+            "ACFLOW_SECONDARY_ID_PATTERN": SECONDARY_ID_PATTERN,
+            "ACFLOW_SECONDARY_SPACES_TO_UNDERSCORES": "true",
+            "ACFLOW_SECONDARY_RUNS_DIR": str(tmp_path / "sec-runs"),
+            "ACFLOW_SECONDARY_LABEL": "raw",
+        },
+    )
+    assert result.exit_code == 0, result.output
+    collate, combine = mocked_secondary
+    assert collate.call_args.args[1] == tmp_path / "sec-runs"
+    assert collate.call_args.args[7] == "{sess}/*.ptd"
+    assert collate.call_args.kwargs["spaces_to_underscores"] is True
+    assert combine.call_args.args[0] == tmp_path / "sec-runs"
+    assert combine.call_args.args[5] == "raw"
+
+
+@pytest.mark.parametrize(
+    "args, match",
+    [
+        (["--secondary-input", "{secondary}"], "needs --secondary-datatype"),
+        (["--secondary-glob", "*.dat"], "without --secondary-input"),
+        (["{all}", "--secondary-label", "combined"], "same as --primary-label"),
+        (["{all}", "--secondary-label", "a_b"], "--secondary-label"),
+        (["{all}", "--secondary-id-pattern", r"(?P<id>\d+)"], "no named group"),
+        (["{all}", "--secondary-datatype", "no/such-type"], "Invalid secondary"),
+        (["--secondary-input", "{inbox}/s1", "{rest}"], "overlaps"),
+    ],
+)
+def test_collate_folder_refuses_bad_secondary_options(
+    tmp_path: Path, args: list[str], match: str
+) -> None:
+    inbox = _inbox(tmp_path, "s1/a.json")
+    secondary = _secondary_inbox(tmp_path, "s1/602.LISTMODE.dat")
+    out = tmp_path / "out"
+    expanded: list[str] = []
+    for arg in args:
+        if arg == "{all}":
+            expanded += _secondary_args(secondary)
+        elif arg == "{rest}":
+            expanded += _secondary_args(secondary)[2:]
+        else:
+            expanded.append(
+                arg.replace("{secondary}", str(secondary)).replace(
+                    "{inbox}", str(inbox)
+                )
+            )
+    result = _run([str(inbox), str(out), *JSON_ARGS, *expanded])
+    assert result.exit_code == 2, result.output
+    assert match in result.output
+    assert not out.exists()
+    assert (inbox / "s1" / "a.json").exists()
+    assert (secondary / "s1" / "602.LISTMODE.dat").exists()

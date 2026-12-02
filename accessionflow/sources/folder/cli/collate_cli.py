@@ -11,13 +11,18 @@ from accessionflow.api.collate import (
     METADATA_STORE_NAME_DEFAULT,
     PROCESSING_NAME_DEFAULT,
     RUNS_NAME_DEFAULT,
+    SECONDARY_RUNS_NAME_DEFAULT,
     UNPROCESSED_NAME_DEFAULT,
+    MatchSecondaryFiles,
     check_primary_label,
     list_input_files,
     list_source_roots,
 )
 from accessionflow.api.combine_primary_accession_api import (
     combine_primary_accession_runs,
+)
+from accessionflow.api.combine_secondary_accession_api import (
+    combine_secondary_accession_runs,
 )
 from accessionflow.cli.aliases import resolve_deprecated_alias
 from accessionflow.cli.collate_cli import collate_group, collate_options
@@ -49,8 +54,10 @@ from ..api.collate_primary_accession_run import (
     DEFAULT_RESOURCE_FIELD,
     collate_primary_accession_run,
 )
+from ..api.collate_secondary_accession_run import collate_secondary_accession_run
 
 DEFAULT_PRIMARY_LABEL = "combined"
+DEFAULT_SECONDARY_LABEL = "secondary"
 
 WAIT_PERIOD_HELP = (
     "The number of seconds an accession must have had no new data for before its "
@@ -78,6 +85,15 @@ and the accession runs of an accession are combined into one in OUTPUT_DIR once 
 had no new data for --wait-period. A metadata-only copy of each accession delivered to
 OUTPUT_DIR is kept in the metadata store (--metadata-store), named '<name>', for
 attaching secondary files to it later
+
+Secondary files, which can't be labelled on their own (e.g. raw PET list-mode files),
+are collated from --secondary-input, which can't overlap INPUT_PATHS. Each is matched to
+a copy in the metadata store by --secondary-glob, filled in from the copy's metadata,
+and given its acquisition and resource by --secondary-id-pattern. A file no copy
+matches yet stays where it is for a later run. The secondary accession runs
+(--secondary-runs-dir) of an accession are combined into '<name>_<secondary-label>' in
+OUTPUT_DIR once it has had no new data for --wait-period, and its copy is then removed
+from the metadata store
 """,
 )
 @click.argument("input_paths", type=str, nargs=-1, envvar="ACFLOW_INPUT_PATHS")
@@ -411,6 +427,85 @@ attaching secondary files to it later
         f"OUTPUT_DIR/{ERROR_NAME_DEFAULT} (ACFLOW_ERROR_DIR env. var)"
     ),
 )
+@click.option(
+    "--secondary-input",
+    "secondary_inputs",
+    type=str,
+    multiple=True,
+    envvar="ACFLOW_SECONDARY_INPUT",
+    help=(
+        "A directory, or glob pattern, of secondary files to collate, as INPUT_PATHS; "
+        "can be repeated. It can't overlap INPUT_PATHS. Without it, no secondary files "
+        "are collated (ACFLOW_SECONDARY_INPUT env. var)"
+    ),
+)
+@click.option(
+    "--secondary-datatype",
+    type=str,
+    default=None,
+    metavar="<mime-type>",
+    envvar="ACFLOW_SECONDARY_DATATYPE",
+    help=(
+        "The MIME-type (or 'MIME-like' name) of the secondary files "
+        "(ACFLOW_SECONDARY_DATATYPE env. var)"
+    ),
+)
+@click.option(
+    "--secondary-glob",
+    type=str,
+    default=None,
+    envvar="ACFLOW_SECONDARY_GLOB",
+    help=(
+        "The glob pattern that selects the secondary files of an accession, with "
+        "'{field}' placeholders filled in from its metadata, e.g. '{PatientID}_*.ptd'. "
+        "A relative pattern is resolved against each --secondary-input directory "
+        "(ACFLOW_SECONDARY_GLOB env. var)"
+    ),
+)
+@click.option(
+    "--secondary-id-pattern",
+    type=str,
+    default=None,
+    envvar="ACFLOW_SECONDARY_ID_PATTERN",
+    help=(
+        "The regular expression matched against each secondary file's path, with the "
+        "named groups 'id' (the acquisition ID) and 'resource' (the resource name), "
+        "and optionally 'type' (the acquisition type) (ACFLOW_SECONDARY_ID_PATTERN "
+        "env. var)"
+    ),
+)
+@click.option(
+    "--secondary-spaces-to-underscores/--no-secondary-spaces-to-underscores",
+    default=False,
+    type=bool,
+    envvar="ACFLOW_SECONDARY_SPACES_TO_UNDERSCORES",
+    help=(
+        "Whether to replace spaces with underscores in --secondary-glob once it is "
+        "filled in (ACFLOW_SECONDARY_SPACES_TO_UNDERSCORES env. var)"
+    ),
+)
+@click.option(
+    "--secondary-runs-dir",
+    type=click.Path(path_type=Path),
+    default=None,
+    envvar="ACFLOW_SECONDARY_RUNS_DIR",
+    help=(
+        "The directory each run delivers its secondary accession runs to, "
+        "'<name>_<run-uid>', by default "
+        f"OUTPUT_DIR/{SECONDARY_RUNS_NAME_DEFAULT} (ACFLOW_SECONDARY_RUNS_DIR env. var)"
+    ),
+)
+@click.option(
+    "--secondary-label",
+    type=str,
+    default=DEFAULT_SECONDARY_LABEL,
+    envvar="ACFLOW_SECONDARY_LABEL",
+    help=(
+        "The suffix of the names of the secondary accessions delivered to OUTPUT_DIR, "
+        "'<name>_<secondary-label>': letters, digits and '-', not the same as "
+        "--primary-label (ACFLOW_SECONDARY_LABEL env. var)"
+    ),
+)
 @collate_options(wait_period_help=WAIT_PERIOD_HELP)
 def collate_cmd(
     input_paths: list[str],
@@ -450,6 +545,13 @@ def collate_cmd(
     working_dir: Path | None,
     unprocessed_dir: Path | None,
     error_dir: Path | None,
+    secondary_inputs: tuple[str, ...],
+    secondary_datatype: str | None,
+    secondary_glob: str | None,
+    secondary_id_pattern: str | None,
+    secondary_spaces_to_underscores: bool,
+    secondary_runs_dir: Path | None,
+    secondary_label: str,
 ) -> None:
     accession_uid = resolve_deprecated_alias(
         accession_uid,
@@ -473,6 +575,16 @@ def collate_cmd(
     # Everything is checked before anything is changed
     labels = neutral_labels(project, subject, session, scan, constant_project_id)
     check_primary_label(primary_label)
+    match_secondary = _check_secondary_options(
+        input_paths,
+        secondary_inputs,
+        secondary_datatype,
+        secondary_glob,
+        secondary_id_pattern,
+        secondary_spaces_to_underscores,
+        secondary_label,
+        primary_label,
+    )
     if unlink_source is not None:
         logger.warning(
             "--unlink-source (ACFLOW_UNLINK_SOURCE) is deprecated and has no effect: "
@@ -484,6 +596,7 @@ def collate_cmd(
     working_dir = working_dir or output_dir / PROCESSING_NAME_DEFAULT
     unprocessed_dir = unprocessed_dir or output_dir / UNPROCESSED_NAME_DEFAULT
     error_dir = error_dir or output_dir / ERROR_NAME_DEFAULT
+    secondary_runs_dir = secondary_runs_dir or output_dir / SECONDARY_RUNS_NAME_DEFAULT
 
     def run_once() -> None:
         # Listed again on every run, which picks up the files that arrived since the
@@ -531,6 +644,36 @@ def collate_cmd(
             copy_mode=copy_mode,
             raise_errors=raise_errors,
         )
+        if match_secondary is not None:
+            # After the primary combine, so that the copies it stored are matched
+            secondary_files = list_input_files(secondary_inputs)
+            errors += collate_secondary_accession_run(
+                secondary_files,
+                secondary_runs_dir,
+                working_dir,
+                unprocessed_dir,
+                error_dir,
+                metadata_store,
+                match_secondary.datatype,
+                match_secondary.glob,
+                match_secondary.identity_pattern,
+                source_roots=list_source_roots(secondary_inputs, secondary_files),
+                spaces_to_underscores=secondary_spaces_to_underscores,
+                on_resource_clash=list(on_resource_clash),
+                copy_mode=copy_mode,
+                raise_errors=raise_errors,
+            )
+            errors += combine_secondary_accession_runs(
+                secondary_runs_dir,
+                output_dir,
+                error_dir,
+                metadata_store,
+                timedelta(seconds=wait_period),
+                secondary_label,
+                on_resource_clash=list(on_resource_clash),
+                copy_mode=copy_mode,
+                raise_errors=raise_errors,
+            )
         log_stage_summary(errors, "Staging")
 
     # The clock and sleep are looked up here, so that they can be patched in this
@@ -538,3 +681,87 @@ def collate_cmd(
     run_on_interval(
         run_once, loop, "Collate", monotonic=time.monotonic, sleep=time.sleep
     )
+
+
+def _check_secondary_options(
+    input_paths: ty.Sequence[str],
+    secondary_inputs: ty.Sequence[str],
+    datatype: str | None,
+    glob: str | None,
+    id_pattern: str | None,
+    spaces_to_underscores: bool,
+    secondary_label: str,
+    primary_label: str,
+) -> MatchSecondaryFiles | None:
+    """Checks the secondary options, before anything is changed (Phase 1d, S4)
+
+    Returns
+    -------
+    MatchSecondaryFiles | None
+        the checked matching step, or None if no secondary files are collated
+
+    Raises
+    ------
+    click.UsageError
+        if the options are incomplete or invalid, or the secondary inputs overlap the
+        primary ones
+    """
+    needed = {
+        "--secondary-datatype": datatype,
+        "--secondary-glob": glob,
+        "--secondary-id-pattern": id_pattern,
+    }
+    if not secondary_inputs:
+        given = [name for name, value in needed.items() if value is not None]
+        if given:
+            raise click.UsageError(
+                f"{', '.join(given)} given without --secondary-input"
+            )
+        return None
+    missing = [name for name, value in needed.items() if value is None]
+    if missing:
+        raise click.UsageError(
+            f"--secondary-input needs {', '.join(missing)} to collate secondary files"
+        )
+    try:
+        check_primary_label(secondary_label)
+    except ValueError as e:
+        raise click.UsageError(f"--secondary-label: {e}") from e
+    if secondary_label == primary_label:
+        raise click.UsageError(
+            "--secondary-label can't be the same as --primary-label "
+            f"('{primary_label}')"
+        )
+    for secondary_input in secondary_inputs:
+        for input_path in input_paths:
+            if _overlap(input_path, secondary_input):
+                raise click.UsageError(
+                    f"--secondary-input '{secondary_input}' overlaps the input path "
+                    f"'{input_path}': the secondary files must be in separate folders"
+                )
+    assert datatype is not None and glob is not None and id_pattern is not None
+    try:
+        match = MatchSecondaryFiles(
+            datatype, glob, id_pattern, spaces_to_underscores=spaces_to_underscores
+        )
+        match.check_configuration()
+    except Exception as e:
+        raise click.UsageError(f"Invalid secondary options: {e}") from e
+    return match
+
+
+def _fixed_prefix(path: str) -> Path:
+    """The part of an input path before its first component with a glob character"""
+    parts = []
+    for part in Path(path).absolute().parts:
+        if any(c in part for c in "*?["):
+            break
+        parts.append(part)
+    return Path(*parts)
+
+
+def _overlap(first: str, second: str) -> bool:
+    """Whether two input paths can list the same files: either's fixed prefix is the
+    same as, or inside, the other's"""
+    a, b = _fixed_prefix(first), _fixed_prefix(second)
+    return a.is_relative_to(b) or b.is_relative_to(a)

@@ -15,6 +15,7 @@ secondary accession run (`BuildSecondaryAccessionRuns`), ``<name>_<run_uid>``, w
 delivered to the secondary accession-runs directory (`DeliverAccessionRuns`).
 """
 
+import os
 import re
 import typing as ty
 from glob import escape, glob
@@ -255,19 +256,13 @@ class MatchSecondaryFiles(Step):
         skipped: dict[str, str] = {}
         for skeleton in skeletons:
             name = skeleton.staging_dirname()
-            try:
-                filled = fill_glob(
-                    self.glob, skeleton.metadata, self.spaces_to_underscores
-                )
-            except (KeyError, IndexError, AttributeError, ValueError) as e:
-                reason = (
-                    f"its metadata can't fill in the glob '{self.glob}' "
-                    f"({type(e).__name__}: {e})"
-                )
-                logger.warning("Skipping skeleton '%s': %s", name, reason)
-                skipped[name] = reason
+            filled = self._fill(skeleton, skipped)
+            if filled is None:
                 continue
-            for path in self._select(filled, claimed):
+            # Over the claimed copy: an absolute glob names the files' original paths
+            for path in _glob_under(
+                filled, claimed.base, claimed.files_dir, claimed.claimed_roots
+            ):
                 if path in claimed_paths:
                     selected_by.setdefault(path, []).append(name)
         matched: dict[str, list[MatchedFile]] = {}
@@ -313,23 +308,90 @@ class MatchSecondaryFiles(Step):
             skipped=skipped,
         )
 
-    @staticmethod
-    def _select(filled: str, claimed: ClaimedFiles) -> set[Path]:
-        """The paths in the claimed copy that a filled-in glob selects"""
-        if Path(filled).is_absolute():
-            try:
-                relative = Path(filled).relative_to(claimed.base)
-            except ValueError:
-                return set()  # outside the files the run claimed
-            patterns = [escape(str(claimed.files_dir)) + "/" + str(relative)]
-        else:
-            patterns = [
-                escape(str(root)) + "/" + filled for root in claimed.claimed_roots
-            ]
+    def select(
+        self,
+        input_files: ty.Sequence[Path],
+        source_roots: ty.Sequence[Path] | None,
+        skeletons: ty.Sequence[Accession],
+    ) -> list[Path]:
+        """Selects the input files that some skeleton's glob selects, before they are
+        claimed, so that a run claims only the files it can match, and the others stay
+        in the input for a later run, e.g. until the primary accession they belong to
+        has been combined and its skeleton stored
+
+        Parameters
+        ----------
+        input_files : Sequence[Path]
+            the listed input files, e.g. from `list_input_files`
+        source_roots : Sequence[Path], optional
+            the directories the files were listed from, which a relative glob is
+            resolved against. By default the files' own directories, as in
+            `ClaimInputFiles`
+        skeletons : Sequence[Accession]
+            the skeletons, from `ListMetadataSkeletons`
+
+        Returns
+        -------
+        list[Path]
+            the selected input files, in the order given
+
+        Raises
+        ------
+        RuntimeError
+            if `check_configuration` hasn't been called
+        """
+        self._require_checked()
+        if not input_files:
+            return []
+        roots = [
+            Path(r).absolute()
+            for r in (source_roots or sorted({Path(f).parent for f in input_files}))
+        ]
+        base = Path(os.path.commonpath(roots))
         selected: set[Path] = set()
-        for pattern in patterns:
-            selected.update(Path(p) for p in glob(pattern, recursive=True))
-        return selected
+        for skeleton in skeletons:
+            filled = self._fill(skeleton, {})
+            if filled is not None:
+                selected.update(_glob_under(filled, base, base, roots))
+        return [f for f in input_files if Path(f).absolute() in selected]
+
+    def _fill(self, skeleton: Accession, skipped: dict[str, str]) -> str | None:
+        """The glob, filled in from the skeleton's metadata, or None if it can't be,
+        with the reason recorded in ``skipped``"""
+        try:
+            return fill_glob(self.glob, skeleton.metadata, self.spaces_to_underscores)
+        except (KeyError, IndexError, AttributeError, ValueError) as e:
+            name = skeleton.staging_dirname()
+            reason = (
+                f"its metadata can't fill in the glob '{self.glob}' "
+                f"({type(e).__name__}: {e})"
+            )
+            if name not in skipped:
+                logger.warning("Skipping skeleton '%s': %s", name, reason)
+            skipped[name] = reason
+            return None
+
+
+def _glob_under(
+    filled: str, original_base: Path, base: Path, roots: ty.Sequence[Path]
+) -> set[Path]:
+    """The paths a filled-in glob selects: a relative glob under each of ``roots``, and
+    an absolute one, which names original paths under ``original_base``, at the same
+    place under ``base`` (nothing, if it isn't under ``original_base``). The fixed
+    part of each pattern is escaped, so a directory name with ``[`` or ``*`` can't
+    break it"""
+    if Path(filled).is_absolute():
+        try:
+            relative = Path(filled).relative_to(original_base)
+        except ValueError:
+            return set()  # outside the files listed
+        patterns = [escape(str(base)) + "/" + str(relative)]
+    else:
+        patterns = [escape(str(root)) + "/" + filled for root in roots]
+    selected: set[Path] = set()
+    for pattern in patterns:
+        selected.update(Path(p) for p in glob(pattern, recursive=True))
+    return selected
 
 
 @attrs.frozen

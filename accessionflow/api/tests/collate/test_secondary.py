@@ -455,3 +455,59 @@ def test_built_secondary_steps_and_results_pickle(tmp_path: Path) -> None:
     (run,) = copy.accessions
     assert run.staging_dirname() == built.accessions[0].staging_dirname()
     assert copy.unbuilt == built.unbuilt
+
+
+# MatchSecondaryFiles.select ---------------------------------------------------------
+
+
+def _select(
+    tmp_path: Path,
+    store: Path,
+    relpaths: ty.Sequence[str],
+    glob: str = "{PatientID}/*.dat",
+    roots: bool = True,
+) -> list[str]:
+    inbox = tmp_path / "inbox"
+    for relpath in relpaths:
+        (inbox / relpath).parent.mkdir(parents=True, exist_ok=True)
+        (inbox / relpath).write_text(relpath)
+    skeletons = checked(ListMetadataSkeletons(store)).act()
+    selected = checked(MatchSecondaryFiles(File, glob, ID_PATTERN)).select(
+        [inbox / r for r in relpaths], [inbox] if roots else None, skeletons
+    )
+    return [p.relative_to(inbox).as_posix() for p in selected]
+
+
+def test_select_relative_glob(tmp_path: Path) -> None:
+    store = tmp_path / "store"
+    _skeleton(store, "s1", PatientID="P01")
+    _skeleton(store, "s2")  # can't fill the glob, so selects nothing
+    relpaths = ["P01/602.LISTMODE.dat", "P01/notes.txt", "P99/603.LISTMODE.dat"]
+    assert _select(tmp_path, store, relpaths) == ["P01/602.LISTMODE.dat"]
+
+
+def test_select_absolute_glob(tmp_path: Path) -> None:
+    store = tmp_path / "store"
+    _skeleton(store, "s1", PatientID="P01")
+    glob = str(tmp_path / "inbox") + "/{PatientID}/*.dat"
+    relpaths = ["P01/602.LISTMODE.dat", "P02/603.LISTMODE.dat"]
+    assert _select(tmp_path, store, relpaths, glob=glob) == ["P01/602.LISTMODE.dat"]
+
+
+def test_select_default_roots_are_the_files_directories(tmp_path: Path) -> None:
+    """Without source roots, a relative glob is resolved against each file's own
+    directory, as ClaimInputFiles' layout is"""
+    store = tmp_path / "store"
+    _skeleton(store, "s1", PatientID="P01")
+    relpaths = ["P01/602.LISTMODE.dat"]
+    assert _select(tmp_path, store, relpaths, roots=False) == []
+    assert _select(tmp_path, store, relpaths, glob="*.dat", roots=False) == relpaths
+
+
+def test_select_without_skeletons_or_files(tmp_path: Path) -> None:
+    store = tmp_path / "store"
+    assert _select(tmp_path, store, ["P01/602.LISTMODE.dat"]) == []
+    match = checked(MatchSecondaryFiles(File, "*.dat", ID_PATTERN))
+    assert match.select([], None, []) == []
+    with pytest.raises(RuntimeError, match="check_configuration"):
+        MatchSecondaryFiles(File, "*.dat", ID_PATTERN).select([], None, [])

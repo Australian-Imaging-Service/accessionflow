@@ -144,7 +144,7 @@ docs, the pickle and retry contract tests, an extension of the CLI snapshot test
 
 ## Phase 1d: Secondary accessions
 
-Status: In progress (2026-12-02): S1–S3 done. The next step, before Phase 2.
+Status: In progress (2026-12-02): S1–S4 done. The next step, before Phase 2.
 
 Imaging devices also produce **secondary** files, e.g. raw PET list-mode files, which
 don't carry enough metadata to work out their project, subject and session on their
@@ -223,13 +223,15 @@ Decided in S2:
 - A skeleton whose files can't all be built into its run (e.g. a resource clash under
   `on_resource_clash="error"`) has none of them built: they are left unprocessed, and
   the error reported. Unmatched files are left unprocessed with the reason
-  (`unprocessed.json` reason `unmatched`), and only logged.
+  (`unprocessed.json` reason `unmatched`), and only logged. Superseded in S4 for the
+  files no skeleton selects: they aren't claimed, and stay in the input.
 
 Decided in S3:
 
 - Secondary files of a session that arrive after its copy in the metadata store was
   removed match nothing, and are left in the unprocessed directory (`unmatched`). The
-  quiet period is what gives late files time to arrive.
+  quiet period is what gives late files time to arrive. Superseded in S4: no skeleton
+  selects them, so they stay in the input.
 - No retention limit on the store's copies for now: a copy whose session never gets
   secondary files stays (see Phase 10).
 - A group whose `<name>_<secondary_label>` is still in OUTPUT_DIR, e.g. after the
@@ -239,6 +241,27 @@ Decided in S3:
   only in the step after each delivery (`StoreMetadataSkeleton` or
   `RemoveMetadataSkeleton`). S4's CLI refuses a secondary label that is the same as the
   primary label.
+
+Decided in S4:
+
+- Secondary files no skeleton selects wait in the input, indefinitely: they often
+  arrive before their primary accession is combined and its skeleton stored. So a
+  secondary run selects before it claims (`MatchSecondaryFiles.select`), and claims
+  only the files some skeleton's glob selects; with none, it reserves no run. A
+  selected file that then fails (more than one skeleton, the identity pattern, the
+  datatype, a type clash) is still claimed and left unprocessed, as waiting wouldn't
+  fix it.
+- `--secondary-input` must be in folders separate from `INPUT_PATHS`: an input whose
+  fixed prefix (before any glob character) is the same as, or inside, another's is
+  refused at start-up.
+- The options are all `--secondary-*`, each with an `ACFLOW_SECONDARY_*` environment
+  variable: `--secondary-input`, `--secondary-datatype`, `--secondary-glob`,
+  `--secondary-id-pattern`, `--secondary-spaces-to-underscores`,
+  `--secondary-runs-dir` (by default `OUTPUT_DIR/__secondary_runs__`) and
+  `--secondary-label` (by default `secondary`, not the same as `--primary-label`).
+  The secondary part shares `--working-dir`, `--unprocessed-dir`, `--error-dir`,
+  `--metadata-store`, `--wait-period`, `--copy-mode` and `--on-resource-clash`, and
+  runs after the primary combine in each loop, so the skeletons it stored are matched.
 
 **Steps.** Each one is reviewed and recorded on its own, and leaves the tests passing:
 
@@ -265,8 +288,10 @@ Decided in S3:
   delivery and before the accession runs are removed, through the composite
   `combine_quiet_groups` shared with `combine_primary_accession_runs` (see "Decided in
   S3").
-- **S4. The CLI.** The secondary options of `collate folder`, the loop order, and the
-  CLI contract test.
+- **S4. The CLI.** Done (2026-12-02), recorded in [`CHANGELOG.md`](CHANGELOG.md)
+  (Added, Changed and Step API). The secondary options of `collate folder`, the loop
+  order, and the CLI contract test; the secondary run selects before it claims (see
+  "Decided in S4").
 - **S5. Retire `attach`.** `attach_api.py`, the `__metadata__/` YAML path and
   `Accession.from_metadata_yaml` are removed. The `attach` command is deprecated, or
   runs the secondary steps, as settled here.
@@ -444,7 +469,8 @@ Status: Planned.
 - Remove any internal helpers that are no longer used.
 - Consider pruning stale copies from the metadata store, e.g. a maximum age, if it
   grows in practice: a copy whose session never gets secondary files stays (Phase 1d,
-  S3).
+  S3). Likewise secondary input files no skeleton ever selects, which stay in the input
+  (Phase 1d, S4).
 - Consider a separate `combine` CLI stage, running `combine_primary_accession_runs` on
   its own schedule, if the flows repository shows it's needed (Phase 1b, A4).
 

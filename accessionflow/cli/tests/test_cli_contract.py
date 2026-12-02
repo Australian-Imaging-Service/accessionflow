@@ -45,6 +45,14 @@ ADDED: dict[str, set[str]] = {
         "--constant-project-id",
         # Phase 1c, P3: the metadata store
         "--metadata-store",
+        # Phase 1d, S4: the secondary files
+        "--secondary-input",
+        "--secondary-datatype",
+        "--secondary-glob",
+        "--secondary-id-pattern",
+        "--secondary-spaces-to-underscores",
+        "--secondary-runs-dir",
+        "--secondary-label",
     },
     "collate orthanc": set(),
     "label xnat": set(),

@@ -23,6 +23,15 @@ contract, so each entry says "CLI unchanged".
 
 ### Added
 
+- 2026-12-02, Phase 1d, S4: `collate folder` options for secondary files, which can't
+  be labelled on their own: `--secondary-input` (`ACFLOW_SECONDARY_INPUT`, repeatable,
+  in folders separate from `INPUT_PATHS`), `--secondary-datatype`
+  (`ACFLOW_SECONDARY_DATATYPE`), `--secondary-glob` (`ACFLOW_SECONDARY_GLOB`),
+  `--secondary-id-pattern` (`ACFLOW_SECONDARY_ID_PATTERN`),
+  `--secondary-spaces-to-underscores` (`ACFLOW_SECONDARY_SPACES_TO_UNDERSCORES`),
+  `--secondary-runs-dir` (`ACFLOW_SECONDARY_RUNS_DIR`, by default
+  `OUTPUT_DIR/__secondary_runs__`) and `--secondary-label` (`ACFLOW_SECONDARY_LABEL`,
+  by default `secondary`).
 - 2026-12-01, Phase 1c, P3: `collate folder --metadata-store` (`ACFLOW_METADATA_STORE`),
   the directory a metadata-only copy of each accession delivered to OUTPUT_DIR is kept
   in, by default `OUTPUT_DIR/__metadata_store__` (see Staging layout).
@@ -283,6 +292,13 @@ contract, so each entry says "CLI unchanged".
 
 ### Changed
 
+- 2026-12-02, Phase 1d, S4: with `--secondary-input`, each loop of `collate folder`
+  also collates secondary files after the primary combine: each is matched to a copy
+  in the metadata store by `--secondary-glob` and `--secondary-id-pattern`, and the
+  secondary accession runs of an accession quiet for `--wait-period` are combined into
+  `<name>_<secondary-label>` in OUTPUT_DIR, and its copy removed from the store. A file
+  no copy matches stays in the input for a later run. Without `--secondary-input`,
+  nothing changes.
 - 2026-12-01, documents, `ROADMAP.md` only: adds Phase 1d, "Secondary accessions"
   (steps S1–S6), the next step before Phase 2. Secondary files, which can't be labelled
   on their own (e.g. raw PET list-mode files), are matched to the skeletons in the
@@ -1564,6 +1580,21 @@ left for the next combine.
 
 #### Dated entries
 
+- 2026-12-02, Phase 1d, S4: the secondary run selects before it claims.
+  - New `MatchSecondaryFiles.select(input_files, source_roots, skeletons) ->
+    list[Path]`: the input files some skeleton's glob selects, resolved as `act` does
+    (a shared helper), over the real input.
+  - `collate_secondary_accession_run` lists the skeletons and selects first, claiming
+    only the selected files; with none selected it returns `[]` with no run reserved.
+    Files no skeleton selects stay in the input, superseding S2 (unmatched files went
+    to unprocessed) and S3 (late files did): see `ROADMAP.md`, Phase 1d, "Decided in
+    S4".
+  - New constant `SECONDARY_RUNS_NAME_DEFAULT = "__secondary_runs__"`, exported from
+    `accessionflow.api.collate`.
+  - Tests: `sources/folder/tests/test_collate_cli.py`,
+    `sources/folder/tests/test_collate_secondary_accession_run.py`,
+    `api/tests/test_combine_secondary_accession_api.py` and
+    `api/tests/collate/test_secondary.py`. CLI: see Added and Changed.
 - 2026-12-02, Phase 1d, S3: the secondary combiner.
   - New entry `api/combine_secondary_accession_api.py::combine_secondary_accession_runs(
     runs_dir, output_dir, error_dir, metadata_store, quiet_period, secondary_label, *,

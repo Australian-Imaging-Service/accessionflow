@@ -3,7 +3,6 @@
 the metadata store, `RemoveMetadataSkeleton`, is tested in
 ``api/tests/collate/test_combine.py``"""
 
-import json
 import typing as ty
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -132,21 +131,20 @@ def test_combine_secondary_waits_for_the_quiet_period(
     assert len(ListAccessionRuns(dirs.runs).act()) == 1
 
 
-def test_combine_secondary_late_files_are_unmatched(
+def test_combine_secondary_late_files_stay_in_the_input(
     tmp_path: Path, dirs: Dirs, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     write_skeleton(dirs.store, "s1", PatientID="P01")
     _secondary_run(tmp_path, dirs, monkeypatch, UID_1, "P01/602.LISTMODE.dat")
     assert _combine(dirs) == []
-    # A file of the same session after its copy was removed matches nothing
+    # A file of the same session after its copy was removed is selected by no
+    # skeleton, so it stays in the input (Phase 1d, S4)
     late = "20261202030000_cccccc"
     assert (
         _secondary_run(tmp_path, dirs, monkeypatch, late, "P01/603.LISTMODE.dat") == []
     )
-    entries = json.loads((dirs.unprocessed / late / "unprocessed.json").read_text())
-    assert [(e["reason"], e["detail"]) for e in entries] == [
-        ("unmatched", "selected by no skeleton's glob")
-    ]
+    assert (tmp_path / f"inbox-{late}" / "P01" / "603.LISTMODE.dat").exists()
+    assert not dirs.unprocessed.exists()
 
 
 def test_combine_secondary_removal_failure_moves_the_runs(
