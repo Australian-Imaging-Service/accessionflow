@@ -1,0 +1,68 @@
+{
+  "title": "accessionflow",
+  "description": "Accession imaging data at scale: collate exported biomedical data (including DICOM and associated raw data) into sessions, label them from their metadata, de-identify them and store them in XNAT or another data store, either as a one-off run or as a continuously running service. Data sources and stores are plugins, and file types are supported through the FileFormats packages.",
+  "creators": [
+    {
+      "affiliation": "Department of Biomedical Engineering, University of Sydney and Australian National Imaging Facility",
+      "name": "Close, Thomas G.",
+      "orcid": "0000-0002-4160-2134"
+    },
+    {
+      "affiliation": "University of Queensland",
+      "name": "Beniwal, Akshit",
+      "orcid": "0000-0002-6044-2156"
+    },
+    {
+      "affiliation": "University of Western Australia",
+      "name": "Jones, Ron"
+    },
+    {
+      "affiliation": "University of Sydney",
+      "name": "Hodson, James",
+      "orcid": "0009-0002-4797-3419"
+    },
+    {
+      "affiliation": "University of Sydney",
+      "name": "Venne, André",
+      "orcid": "0000-0002-1759-2554"
+    },
+    {
+      "affiliation": "University of Queensland",
+      "name": "Dao, Thuy",
+      "orcid": "0000-0003-0715-3555"
+    }
+  ],
+  "contributors": [
+    {
+      "affiliation": "University of Newcastle",
+      "name": "Murray, Kirsty",
+      "type": "Other"
+    },
+    {
+      "affiliation": "Swinburne University of Technology",
+      "name": "Cao, Miao",
+      "orcid": "0000-0002-9185-4065",
+      "type": "Other"
+    },
+    {
+      "affiliation": "University of Queensland",
+      "name": "Narayanan, Aswin",
+      "orcid": "0000-0002-4473-7886",
+      "type": "Other"
+    }
+  ],
+  "keywords": [
+    "neuroimaging",
+    "dicom",
+    "xnat",
+    "de-identification",
+    "data ingestion",
+    "accessioning",
+    "metadata",
+    "pet",
+    "siemens",
+    "informatics"
+  ],
+  "license": "apache-2.0",
+  "upload_type": "software"
+}
